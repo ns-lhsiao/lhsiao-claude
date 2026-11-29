@@ -16,6 +16,7 @@
 ## Jira & CM API
 
 - **`POST /rest/api/3/search` is removed** — use `/rest/api/3/search/jql` (same body).
+- **`GET /rest/api/2/search?jql=...` now returns `410 Gone`** (seen 2026-11-29). The old GET search is retired along with the POST form. Use `GET /rest/api/3/search/jql?jql=...&fields=...&maxResults=...` — it accepts a GET with the JQL as a query param, and the response shape is the same (`issues[]`).
 - **Jira `assignee` on create gets overridden** by component default assignee. Always follow create with `PUT /rest/api/3/issue/<KEY>/assignee -d '{"accountId":"..."}'` (HTTP 204).
 - **QA Test Recommendations field** is `customfield_12503`, accepts ADF doc (not plain text). Discover field IDs with `GET /issue/<KEY>?expand=names`.
 - **Root Cause Analysis field** is `customfield_11701` (ENG project). Schema says `textarea` but **rejects plain string** (`400 Operation value must be an Atlassian Document`) — send ADF `{"version":1,"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":...}]}]}`. Find it via `GET /issue/<KEY>/editmeta` grep `root|cause` in field names.

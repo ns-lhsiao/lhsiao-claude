@@ -106,3 +106,8 @@
 - `pr-state.py` infers the profile from CWD, not from the PR URL: run from the wrong repo and it prints `Detected profile: webui2 (marker: turbo.json)` then `Current directory does not match <owner>/<repo>`. Always `cd` into the PR's own clone/worktree in the same command.
 - Watching by `createdAt > <push ISO>` with `gh run list --branch` is unreliable — the watcher found no run and reported "no run appeared" twice while `gh pr checks` showed both workflows green. Trust `gh pr checks <N> --repo <owner>/<repo>` for the verdict; treat the run-id lookup as best-effort.
 - Vanguard's pre-commit blocks `css=` / `[data-slot=…]` locators (HARD-01). `# a11y-waiver: <reason + ticket>` only covers HARD-01B (`[data-testid]` on an interactive element); HARD-01 needs `# ai-noqa: HARD-01 — <reason>`, and the line must stay within 120 cols (E501), so a long reason + ticket has to be squeezed (e.g. `— i18n; ENG-1390211`).
+
+## `gh api -f body=@file` does not expand the file (2026-12-01, ngbase-helm-chart #8379)
+- `gh api -X PATCH repos/<o>/<r>/pulls/<n> -f body=@/tmp/body.md` set the PR body to the literal string `@/tmp/body.md` — no error, exit 0. Only `-F/--field` does `@file` expansion, and even that is typed-field magic.
+- Use JSON input instead: `json.dump({"body": text}, open("/tmp/p.json","w"))` then `gh api -X PATCH repos/<o>/<r>/pulls/<n> --input /tmp/p.json`. Always re-read `.body` after patching to confirm.
+- Recovery: keep the pre-patch body in a file (`gh api ... --jq .body > /tmp/body.md`) before any PATCH, so a clobbered body is reconstructable.

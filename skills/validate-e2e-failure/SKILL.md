@@ -43,6 +43,7 @@ Resolve the input to: **nodeid**, **failing frame** (deepest vanguard frame:
 |---|---|
 | Pasted trace | Parse first `tests/...py:<line>: in <test>` + `E ` lines. Artifacts = unavailable (note it). |
 | GH run URL | `gh run view <id> --json jobs,headBranch,displayTitle`; `gh run download <id> -n failure-evidence-any-tenant-<id>` (or nightly `leg-<area>-*`) into a fresh `$TMPDIR/e2e-<id>/`; read `junit.xml`, screenshots, `trace.zip` |
+| Nightly red (from `history`) | `gh api repos/netskope-qe/vanguard/actions/runs/<id>/artifacts` → `gh run download <id> -n leg-<area>-<id>-<shard>-attempt<N>` into a fresh dir. Often **junit + coverage only, no screenshots** (`output/test-results/` absent) — then use junit `<failure>` text, sibling-test results in the same leg (did other tests using the same mount/fixture pass?), and the row's `rp_url` for RP attachments |
 | RP launch URL | `RP_API_TOKEN=… PYTHONPATH=.github/scripts uv run python -m triage_v3 fetch --launch-id <id> --product-area <area>` |
 | Triage issue | `gh issue view <n>` — read the `<!-- triage-metadata -->` block and any v4 diagnosis; treat v4 as a hypothesis, not a verdict |
 | nodeid + tenant | Use as given |

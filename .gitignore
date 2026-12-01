@@ -103,6 +103,8 @@ skills/live-regression-sweep/.env
 !skills/sync-claude-opencode/**
 !skills/webui-flag-cli/
 !skills/webui-flag-cli/**
+!skills/validate-e2e-failure/
+!skills/validate-e2e-failure/**
 
 # Knowledge index files
 !knowledge/

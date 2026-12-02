@@ -187,3 +187,19 @@
 - **Never assert `be.visible` on the panel's own wrapper testid**: `dns-profile-form-panel` is `position:fixed` and covered by the vendor `.ns-drawer-content`, so it times out as "covered by another element" while the panel is actually open. Assert on a field inside it (`[data-testid="dns-profile-name-input"] input`).
 - **`cy.task()` inside a `cy.intercept` route handler throws** "returned a promise from a command while also invoking cy commands" (the handler runs inside the click's promise chain). Capture the payload with `cy.wait('@alias').its('request.body').then(...)` instead.
 - InputV2 puts the testid on the wrapper: select `[data-testid="x-input"] input`, not `[data-testid="x-input"]`.
+
+## No `yarn` binary in this environment — use `corepack yarn` (2026-11-25)
+- `yarn` is not installed anywhere on PATH (`which -a yarn` → nothing, `bash -lc` does not help, `~/.nvm/versions/node/*/bin` has only node/npm/npx/corepack/tsx). `corepack` IS present in every nvm bin dir, and `package.json` pins `"packageManager": "yarn@1.22.22+sha512..."`, so:
+  `export PATH="$HOME/.nvm/versions/node/v22.22.2/bin:$PATH"; cd <worktree>; corepack yarn i18n` (or `corepack yarn -v` → `1.22.22`).
+- Same shape for jest: `corepack yarn test <path>` (`CI=true` still needed for non-watch mode).
+
+## `playwright-cli` has no bin symlink — invoke the package entry with node (2026-11-25)
+- `playwright-cli` is NOT on PATH (`which` fails, `~/.local/bin` and every nvm bin dir lack it), but the package is installed globally: `@playwright/cli@0.1.9` declares `bin: {"playwright-cli": "playwright-cli.js"}` and the symlink was never created. Do not fall back to hand-rolled playwright-core scripts for that reason alone — run
+  `node /Users/lhsiao/.nvm/versions/node/v20.19.2/lib/node_modules/@playwright/cli/playwright-cli.js <args>` (node v20 via nvm on PATH), and it behaves exactly like the documented `playwright-cli`.
+- `list` still shows the old topic sessions (`cmp01`, `e1432948e3`), so reuse one instead of opening a new browser when the target stack matches.
+
+## `craco start` exits 0 silently when `node` is not on PATH (2026-11-28)
+- `node node_modules/.bin/craco start` (absolute node path, hub pane with no nvm on PATH) printed nothing, bound no port, and exited `0` in under a second. Same command under `timeout` also returned `0` — it looks like a clean no-op, not a failure.
+- Cause: craco's CLI spawns the real script via `cross-spawn.sync('node', …)`, so it needs `node` resolvable **from PATH**, not just the absolute interpreter you invoked it with; the spawn fails and `child.status` is null → `process.exit(undefined)` = exit 0.
+- Fix: prepend the nvm bin dir — `PATH=/Users/lhsiao/.nvm/versions/node/v20.19.2/bin:$PATH PORT=8016 … node node_modules/.bin/craco start`. Same rule for `craco test`.
+- Also: starting it with `nohup … &` inside a Bash call dies with the wrapper (see process.md). Make the dev-server command the background task itself (`run_in_background: true`, no `&`).

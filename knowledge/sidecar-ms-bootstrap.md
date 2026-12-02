@@ -47,4 +47,15 @@ With the flag off (Angular), a request with the header still gets Angular — ex
 - The flag cache is request-scoped (`TenantDbFactory` `Scope.REQUEST`, scope propagates upward) → flag changes need no pod restart.
 - Files: `src/app.controller.ts`, `src/common/npe-sidecar.ts`, `src/constants/general.constants.ts`, `src/.../tenant-info.middleware.ts`.
 - OpenSpec: `pr-deployment-exp/openspec/specs/ms-bootstrap-react-shell-npe-sidecar/`; `changes/ns-npe-sidecar-crane-routing/` to be archived as superseded after live verification.
-- **Unverified**: whether ms-bootstrap's own PRs can be tested via a sidecar (`/ns` doesn't go through api-gateway, so the Kong host rewrite doesn't apply). Check its deploy model before assuming.
+## 6. Deploy model — no sidecar (verified 2026-11-18)
+
+ms-bootstrap has **no PR-sidecar path**. `/ns` doesn't go through api-gateway, and the repo has no `on-demand-sidecar-*` caller workflow (`.github/workflows/` = ci.yml + ep-* only; remote carries no sidecar branch). Its own PR branches are never branch-deployed; testing = version pin + YAP.
+
+Chain to qa01:
+
+1. `ms-bootstrap` `ci.yml` stops at artifacts + Hubble manifest: docker → `webui-core-release-docker/ms-bootstrap:<ver>`, helm → `webui-core-release-helm/ms-bootstrap/ms-bootstrap-<ver>.tgz`, then `ep-manifestserv` register. No cluster/pop target anywhere in the workflow.
+2. qa01's AWS leg is cluster **`eks-skopeit-dev`** — `webui-legacy-aws/values/npe/eks-skopeit-dev.yaml` pins vault `secrets/qa01-mp-npe/local/...`, `mpDnsDomain: qa01-mp-npe.nc1.iad0.nsscloud.net`, `publicExternalDnsDomain: qa.boomskope.com`, ALB group `cpcs-qa01`, and `ms-bootstrap.imagePath: webui-core-release-docker/ms-bootstrap`.
+3. Version pin lives in `netSkope/webui-helm-chart`: `webui-legacy-aws/Chart.yaml` dependency `ms-bootstrap version: "=<X>"` (all envs) or per-stack `ms-bootstrap.service.version` (single stack). Dev stack overrides only replicas/limits/logLevel — version inherits the chart dep.
+4. Trigger (`yap/pipeline.yml` + ci.yml): merge to main → `yap-pipeline-post-merge`, testing mode, `autoApproval: True`, POPs `eks-skopeit-dev` + `eks-skopeit-stg01-nonprod` → **auto-deploys qa01** (Spinnaker app `webui-legacy-aws-test`). Signed tag → release mode: dev phase still includes `eks-skopeit-dev`, then coreIntegration/preprod/prod each need manual approval. angular-ui and ms-bootstrap ship in the same POP deploy stage — no per-app pipeline.
+
+To bump ms-bootstrap on qa01: edit Chart.yaml dep → PR (Jira ID required or `ep-pr-jira_id_checks` fails) → merge. Pre-check: `helm dependency update && helm lint . -f values/npe/eks-skopeit-dev.yaml`.

@@ -213,6 +213,7 @@ Test results: webui PHPUnit `nsTest.php` 99/99, `controllers_no_db` 0 failures; 
   - The `$ns_frame_npe_env` map in `aws_crane/upstream_map_definition.conf` is gone. On 2026-11-13 14:07 an **ENG-1421154 reporting cutover** map was added; pre-change backup is `.erased-202611131357`.
   - Live test: cpcs-auth-3 with `x-npe-env: npe-pr-4071` on `/ns` returns main `index-praQZ3lv`; the sidecar is `index-DjRXN8tB`.
 - So **until ms-bootstrap#433 is deployed, crane `/ns` won't pick up the sidecar**; hitting `/mf/frame/<route>` directly still works.
+- **(2026-11-18) Crane `/ns` sidecar works**: cpcs-auth-3 + `npe-pr-4071` → `/ns` entry `index-eZRaJPC5` = sidecar (main `index-DOxa_bxW`); entry/hostInit/route-bootstrap chunks 200 with header, 404 without. But legs skewed: crane `/mf/frame` = EKS `f6f4a8a` (11-16), `/mf/shell` = MP `7c53d7e` (11-18). Producer tell: PHP sets `Set-Cookie: ci_session`; ms-bootstrap mimics `Expires 1981` + helmet `X-XSS-Protection: 0`, so those headers don't discriminate. Crane map snapshot (11-13) lists lhsiao/mitchw-qa01, but both now answer from PHP. Tools: skills `webui2-sidecar-probe`, `sidecar-deploy-status`.
 - Leftover backups: `webui_route_mappings.conf.broken-20261112101409`, `.hotfix-v1-20261112103605` — remove after #433 is verified.
 - This VM serves **all** qa01 tenants. Always back up first, then `sudo nginx -t -c /etc/nginx/nginx-sslwebui.conf` (`-c` required); coordinate before reloading (`sudo supervisorctl signal HUP nginx`).
 

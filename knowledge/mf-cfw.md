@@ -203,3 +203,10 @@
 - Cause: craco's CLI spawns the real script via `cross-spawn.sync('node', …)`, so it needs `node` resolvable **from PATH**, not just the absolute interpreter you invoked it with; the spawn fails and `child.status` is null → `process.exit(undefined)` = exit 0.
 - Fix: prepend the nvm bin dir — `PATH=/Users/lhsiao/.nvm/versions/node/v20.19.2/bin:$PATH PORT=8016 … node node_modules/.bin/craco start`. Same rule for `craco test`.
 - Also: starting it with `nohup … &` inside a Bash call dies with the wrapper (see process.md). Make the dev-server command the background task itself (`run_in_background: true`, no `&`).
+
+## ENG-1474587 resizable Analyze panel — live-proxy + layout traps (2026-12-03)
+- `playwright-cli` is back (`~/.nvm/versions/node/v20.19.2/bin`); playwright-core at `$(npm root -g)/@playwright/cli/node_modules/playwright-core` (node 20 global). Standalone login+flow scripts still the reliable path.
+- Node proxy that worked (`http-proxy` from mf-cfw node_modules via `NODE_PATH`): serve `build/` at `/mf/cfw/*`, proxy rest to tenant with `autoRewrite`+`protocolRewrite:'http'` (NO fixed `hostRewrite`), rewrite `Location` to `http://${req.headers.host}`, delete CSP/HSTS, strip `Secure`/`Domain`/`SameSite=None`. Use `127.0.0.1` consistently — a hardcoded `localhost` rewrite splits cookies across hosts.
+- Shell `nav.primary-nav` is `position:fixed; z-index:1000; width≈233px` — anything we dock (z-modal 200) left of ~233px is covered. Reserve 368px like SidePanelV2 `full` (`calc(100% - 368px)`).
+- Panel width `transition` (150ms): read `getBoundingClientRect` after a ~300ms settle or assert `aria-valuenow`; reading immediately gave false FAILs.
+- jsdom has no `PointerEvent` → `fireEvent.pointerDown({button,clientX})` drops fields; polyfill `class extends MouseEvent` in the test file.

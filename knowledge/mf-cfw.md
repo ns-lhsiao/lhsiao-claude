@@ -210,3 +210,9 @@
 - Shell `nav.primary-nav` is `position:fixed; z-index:1000; width≈233px` — anything we dock (z-modal 200) left of ~233px is covered. Reserve 368px like SidePanelV2 `full` (`calc(100% - 368px)`).
 - Panel width `transition` (150ms): read `getBoundingClientRect` after a ~300ms settle or assert `aria-valuenow`; reading immediately gave false FAILs.
 - jsdom has no `PointerEvent` → `fireEvent.pointerDown({button,clientX})` drops fields; polyfill `class extends MouseEvent` in the test file.
+
+## Live-flow without @playwright/cli (2026-12-03, ENG-1480514 #698)
+- `@playwright/cli` global gone; no `playwright-core` anywhere. Recipe: `npm i playwright-core` in a scratch dir (`/tmp/ip-probe`, works), but newest core wants chromium rev 1255 (not cached) → `chromium.launch({executablePath: <~/Library/Caches/ms-playwright/chromium-1243/chrome-mac-arm64/*.app/Contents/MacOS/*>})`. Node proxy needs `NODE_PATH=<worktree>/node_modules` for `http-proxy`; build served at `/mf/cfw/*` (remoteEntry.js at build root). No CF cookie was needed on lhsiao.qa for `#/traffic-simulator-page` (2026-12-03).
+- InputV2 puts `data-testid` on BOTH the container div and the `<input>` → use `input[data-testid=...]` (strict-mode violation otherwise). Add Criteria flyout hover: `hover(..., {force:true})` (html intercepts pointer events).
+- Cookie login via curl direct to `https://lhsiao.qa.boomskope.com` (`-4`, `/locallogin` then `POST /api/v2/auth/login/password`) works without dev-proxy; delete login.json/jar after.
+- lhsiao.qa BE: `source.ip` accepted (scalar or array) but NOT echoed/stored in `traffic_patterns`; `ip_egress` array-only. `GET /simulate/history` 503 `503001` again (history store).

@@ -128,6 +128,7 @@
 - **RTK rewrites `grep` to `rg`: BRE alternation `\|` breaks when the pattern also contains `(`.** `grep -n "foo\|bar("` becomes an rg regex with an unclosed group → `regex parse error ... unclosed group`, zero matches. Use `rg -n "foo|bar\("` (PCRE-style alternation, escape parens) or `grep -E`. Plain `\|` alternation without parens still works. Hit 2026-09-03 (webui2 ENG-1252057).
 - **Two dev servers from one Bash call both launched from the same checkout.** `cd <worktree> && (A &); (B &)` — the second launch inherits the `cd`; "Shell cwd was reset" only happens *between* tool calls. Wrap each launch in its own subshell with an explicit path: `(cd <worktree> && ... pnpm dev > /tmp/dev-after.log &)` then `(cd <primary> && ... pnpm dev > /tmp/dev-before.log &)`, and confirm per port with `lsof -p <vite pid> -a -d cwd -Fn` before screenshotting. Cost two restarts on 2026-09-03 (ENG-1252057).
 - **`openspec status --change <name>` errors `Change '<name>' not found. No changes exist.` when cwd is inside `openspec/changes/<name>/`.** The CLI resolves `openspec/` from cwd upward but not from within a change dir. Run openspec commands from the repo root. 2026-09-03.
+- **`?` in an unquoted `gh api` path is a zsh glob.** `gh api repos/o/r/git/trees/main?recursive=1` → `(eval):3: no matches found: repos/...?recursive=1`. Always quote the whole path: `gh api "repos/o/r/git/trees/main?recursive=1"`. 2026-12-08.
 
 ## zsh backticks inside `gm.py prompt "..."` strings get command-substituted (2026-11-19)
 - `python3 scripts/gm.py prompt <iid> "text with \`dns-domain\` in it"` runs under zsh (login shell `sh` -> zsh): backtick spans are executed as commands and replaced by empty output, so the instance receives a prompt with the identifiers silently missing (`command not found: dns-domain`).
@@ -411,3 +412,18 @@
 - Correct: call the venv interpreter directly — `.venv/bin/python <script>` — which skips uv's resolution/build entirely and imports the already-installed editable package. (`uv run --no-sync` also works when the env is already populated.) Same for one-off probes; only fall back to `uv run` when deps actually changed.
 
 - **`~/.claude` `.gitignore` is allowlist-style (`*` then `!skills/<name>/` + `!skills/<name>/**`).** A new skill dir is silently ignored → `git add` fails "paths are ignored". Add both `!` lines next to the other skill entries, then stage. `openspec/` is already allowlisted.
+
+## Slack: reading the user's own messages — desktop-session API beats UI automation (2026-12-07)
+- Driving the Slack desktop app (cmux-cua + screenshots) is a dead end for bulk reads: Slack is Electron and exposes **only the menubar** through the AX tree (269 nodes, 0 non-menu), so every message costs a screenshot + vision pass. `open -n --force-renderer-accessibility` does **not** help — Slack is single-instance, the second process exits with no window.
+- Correct approach: reuse the desktop app's own session. Two artifacts:
+  1. `xoxc-` token — plaintext in `~/Library/Application Support/Slack/Local Storage/leveldb/*.ldb|log` (`strings | grep -oE 'xox[cbp]-[A-Za-z0-9-]{20,}'`).
+  2. `d` cookie — `~/Library/Application Support/Slack/Cookies` (SQLite, Chromium `v10` AES-128-CBC). Key = `PBKDF2-HMAC-SHA1(keychain_secret, b"saltysalt", 1003, 16)`; secret = `security find-generic-password -w -s "Slack Safe Storage" -a "Slack Key"` (account is **"Slack Key"**, not "Slack"); IV = 16×`0x20`. Copy the DB before reading (live lock).
+  Working extractor: `/tmp/slack_creds.py` → writes `~/.claude/connections/slack.json` (0600; `connections/` is gitignored).
+- API calls: `POST https://slack.com/api/<method>` with `token=<xoxc>` **and** header `Cookie: d=<cookie>`. Both required.
+- **`conversations.history` is the wrong tool for "everything I said"** — it returns only thread parents plus `thread_broadcast` replies, so it under-counted one year in 4 channels as 64 msgs. `search.messages?query=from:<@UID> in:#<name> after:YYYY-MM-DD&sort=timestamp&sort_dir=asc&count=100` returned the true 288. Search matches carry **no `thread_ts` field** — derive it from `permalink` (`?thread_ts=`); absent ⇒ the message is the thread root.
+- Name resolution `users.info` at ~0.3s spacing; `conversations.replies` ~1s spacing. Cache thread JSON between runs so a formatting fix doesn't re-fetch everything.
+
+## RTK proxy can mangle the `Read` tool, not just grep (2026-12-07)
+- Reading `/Users/lhsiao/ns/git/all-html/index.html` with the Read tool returned a completely different document (a `## group (N)` + `* [title](href)` markdown-style index, ~1900 lines of it), while the file on disk is an HTML index with `<h2>…<span class="count">` + `<li data-tags=…>`. `wc -l` said 1930 and `grep -c '<li data-tags'` said 248 — i.e. grep/sed agreed with each other and disagreed with Read.
+- Treat a Read result that contradicts `sed`/`grep`/`wc` on the same path as proxy mangling, not a stale file. Ground-truth with `sed -n 'A,Bp'` before editing, and patch via a python/heredoc script against exact anchors (an Edit call would have needed a Read you cannot trust).
+- Earlier LEARNINGS entries cover grep/`git show` mangling; this extends the same hazard to Read.

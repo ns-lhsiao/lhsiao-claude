@@ -427,3 +427,27 @@
 - Reading `/Users/lhsiao/ns/git/all-html/index.html` with the Read tool returned a completely different document (a `## group (N)` + `* [title](href)` markdown-style index, ~1900 lines of it), while the file on disk is an HTML index with `<h2>…<span class="count">` + `<li data-tags=…>`. `wc -l` said 1930 and `grep -c '<li data-tags'` said 248 — i.e. grep/sed agreed with each other and disagreed with Read.
 - Treat a Read result that contradicts `sed`/`grep`/`wc` on the same path as proxy mangling, not a stale file. Ground-truth with `sed -n 'A,Bp'` before editing, and patch via a python/heredoc script against exact anchors (an Edit call would have needed a Read you cannot trust).
 - Earlier LEARNINGS entries cover grep/`git show` mangling; this extends the same hazard to Read.
+
+## Sovin / Shuttle setup traps (2026-12-09)
+
+- `sovin setup claude` run from inside a Bedrock Claude Code session fails: "CLAUDE_CODE_USE_BEDROCK is set in the environment". The Bash tool inherits settings.json `env`. Fix: `env -u CLAUDE_CODE_USE_BEDROCK -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_API_KEY -u ANTHROPIC_MODEL sovin setup claude`.
+- sovin 0.1.12 sets `ANTHROPIC_DEFAULT_FABLE_MODEL=claude/claude-fable-5-1`. `claude/*` ids are aliases that deepseek answers (runbook 9.2), so repoint it to `netskope/us.anthropic.claude-opus-5-5`. 0.1.12 did not write the 200k context cap.
+- When Shuttle `:8780/healthz` is ok but every model returns `upstream_unavailable` ("could not reach remote inference"), the Netskope Client tunnel is off. Check with `nsdiag -f` (`Tunnel status:: NSTUNNEL_DISCONNECTED_BYUSER`). Enable the client, then use `ccn` (settings-native.json overlay → Bedrock) as the fallback.
+- `sovin setup claude` (0.1.13) also writes `ANTHROPIC_MODEL` / `CLAUDE_CODE_MAX_CONTEXT_TOKENS`. A running Claude Code session hot-reloads settings env into its Bash tool, and those values stay after `sovin setup off`. When testing with `zsh -ic "claude -p ..."` from inside a session, `env -u ANTHROPIC_MODEL -u ANTHROPIC_BASE_URL -u ANTHROPIC_DEFAULT_*` first, or you get a false failure (`fireworks/kimi-k3` 400 on Bedrock).
+
+## Slack bulk dump: retry socket timeouts, not just 429 (2026-12-09)
+- A multi-channel dump loop (6 channels, per-message `users.info` name resolution) died on `TimeoutError: [Errno 60] Operation timed out` and exited **code 0**, silently dropping the remaining channels. The retry helper only caught HTTP 429 / `ratelimited`.
+- Fix: wrap the `urlopen` call in `except Exception as e: last=e; time.sleep(2+2*i); continue` so socket timeouts and TLS hiccups retry with backoff, and only raise after N attempts. Also print a per-channel "done" marker so a truncated run is visible in the output file.
+- Symptom to recognize: the output file ends mid-stream with a Python traceback but the shell reports success — check `tail` of the output, not just the exit code.
+
+## `.env` values that already include a scheme (2026-12-10, ENG-1499449)
+- `nplan6460/.env` sets `NS_TEST_TENANT=https://lhsiao.qa.boomskope.com` (scheme included).
+  Prepending `https://` again gives `https://https://…` and curl reports
+  `curl: (6) Could not resolve host: https` — looks like a DNS failure, is a string bug.
+  Print the variable before composing URLs.
+
+## Read tool can return stale/wrong content for `all-html/index.html` (2026-12-10)
+- Reading `all-html/index.html` at line 575 returned unrelated markdown-ish lines while
+  `/usr/bin/grep -n` and `python3` on the same path showed the real HTML at that line.
+  Do not trust Read for this file; verify line numbers with `/usr/bin/grep` and edit with
+  python (Edit refuses or corrupts when its Read anchor came from the wrong content).

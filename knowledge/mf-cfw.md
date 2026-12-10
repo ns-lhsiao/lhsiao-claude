@@ -216,3 +216,15 @@
 - InputV2 puts `data-testid` on BOTH the container div and the `<input>` → use `input[data-testid=...]` (strict-mode violation otherwise). Add Criteria flyout hover: `hover(..., {force:true})` (html intercepts pointer events).
 - Cookie login via curl direct to `https://lhsiao.qa.boomskope.com` (`-4`, `/locallogin` then `POST /api/v2/auth/login/password`) works without dev-proxy; delete login.json/jar after.
 - lhsiao.qa BE: `source.ip` accepted (scalar or array) but NOT echoed/stored in `traffic_patterns`; `ip_egress` array-only. `GET /simulate/history` 503 `503001` again (history store).
+
+## Local shell proxy hangs with `selfHandleResponse` + `responseInterceptor` (2026-12-09, ENG-1499449)
+- `http-proxy-middleware@2.0.10` (mf-cfw's version) **never ends the response** when
+  `selfHandleResponse: true` and `on.proxyRes: responseInterceptor(...)` are combined: the
+  request enters (`--> GET /locallogin`), no error fires, no `finish` event, client times out
+  with 0 bytes. A minimal proxy with the same target works, so it is the option combo, not
+  the network or the tenant.
+- Fix: drop `selfHandleResponse`/`responseInterceptor` and mutate headers in a plain
+  `on.proxyRes(proxyRes, req)` — deleting CSP/HSTS and rewriting `set-cookie` / `location`
+  works header-only and streams the body normally.
+- Working script: `/tmp/mfcfw-shell-proxy/server.js` (express static at `/mf/cfw` +
+  proxy rest to the tenant, `autoRewrite` + `protocolRewrite:'http'`, no fixed hostRewrite).

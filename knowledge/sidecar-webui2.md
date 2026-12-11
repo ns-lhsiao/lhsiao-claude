@@ -61,7 +61,9 @@ The crane `/mf/frame` block (`ngweb_mf_route_mappings.conf`) applies to every te
 - ALB group: `group.name: cpcs-qa01`, `load-balancer-name: ns-cpcs-nonprod-qa01-alb-use1` (joins the mainline ALB).
 - **Rule order**: ALB group rules evaluate lowest order first, first match wins; the mainline `/mf/shell` Prefix also matches env-prefixed paths, so sidecar rules must sort **before** mainline (smaller number): sidecar shell `group.order: "5"`, frame `groupOrderOffset: 4` → 6; mainline shell 10 / frame 11. Before first deploy, confirm no other service holds 5/6 in the group. **Very few concurrent AWS sidecars fit** (7 is the only reserved slot).
 
-**Cleanup gap**: eks-skopeit-dev is not Rancher-managed (`nsk cluster list` shows no cpcs), so `sidecar_cleanup.yaml`'s clusters.conf + `RANCHER_TOKEN` can't reach it → **AWS sidecars outlive their PR** (1 pod + 2 Ingresses). The EKS sidecar-terminator is ngweb-actions#88 (open). Clean up manually for now.
+**AWS cleanup = `webui2/.github/workflows/sidecar-cleanup-aws.yaml`** (since #3353, 2026-10-12; uses AWS Rancher instance, not ngweb-actions sidecar_cleanup). Leak modes found 2026-12-11: (a) `kubectl delete ... --wait` hangs on ALB finalizer when the `cpcs-qa01` group can't reconcile (TooManyRules) → 6h timeout → `cancelled`, label stays → feedback loop (29 cancelled runs 12-04..12-09, 0 before); (b) PR CONFLICTING at close → GitHub never fires `pull_request` → no run; (c) deploy finishing after close re-creates the sidecar. ngweb-actions#88 (EKS sidecar-terminator) still open.
+
+**TooManyRules (2026-12-10)**: leaked sidecars fill ALB `ns-cpcs-nonprod-qa01-alb-use1` → new deploys fail `CreateRule ... TooManyRules`. Kube access: no `kube_eks_dev` context in `~/.kube/config`; use `KUBECONFIG=~/.kube/eks-skopeit-dev.yaml`. Audit: list ingresses with annotation `alb.ingress.kubernetes.io/group.name=cpcs-qa01`, map `webui2-npe-pr-<N>` → `gh pr view <N> -R netSkope/webui2 --json state`; CLOSED/MERGED = safe to delete.
 
 ## 6. Verification
 

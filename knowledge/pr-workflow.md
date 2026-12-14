@@ -112,3 +112,8 @@
 - `gh api -X PATCH repos/<o>/<r>/pulls/<n> -f body=@/tmp/body.md` set the PR body to the literal string `@/tmp/body.md` — no error, exit 0. Only `-F/--field` does `@file` expansion, and even that is typed-field magic.
 - Use JSON input instead: `json.dump({"body": text}, open("/tmp/p.json","w"))` then `gh api -X PATCH repos/<o>/<r>/pulls/<n> --input /tmp/p.json`. Always re-read `.body` after patching to confirm.
 - Recovery: keep the pre-patch body in a file (`gh api ... --jq .body > /tmp/body.md`) before any PATCH, so a clobbered body is reconstructable.
+
+- `gh pr create --body "$(cat <<'EOF' ... EOF)"`: quoted heredoc is literal, so `\`` stays `\`` in the PR body. Write plain backticks (no backslash). Fix an already-created body via `gh pr view --json body | sed` + REST `gh api -X PATCH ... -F body=@file`.
+
+- **`gh pr create --body "$(cat <<'EOF' ... EOF)"` keeps backslashes literally** (quoted heredoc): writing `\`code\`` puts a literal `\`` in the PR body. Use plain backticks inside a quoted heredoc. Repair: `gh pr view N --json body --jq .body | sed 's/\\`/`/g' > f.md && gh api -X PATCH repos/<o>/<r>/pulls/N -F body=@f.md`. (taipei-lunchbox-war-vm PR #3, 2026-12-14)
+- A stacked-PR plan can be overtaken: check `gh pr list --state all --head <base-branch>` and `git fetch` before pushing; the base PR (#2) was already squash/merge-committed, so the right move was `git rebase origin/main` (already-applied duplicate commits are dropped automatically) and a PR against `main`.

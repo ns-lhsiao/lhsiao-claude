@@ -421,7 +421,7 @@
 - Correct approach: reuse the desktop app's own session. Two artifacts:
   1. `xoxc-` token — plaintext in `~/Library/Application Support/Slack/Local Storage/leveldb/*.ldb|log` (`strings | grep -oE 'xox[cbp]-[A-Za-z0-9-]{20,}'`).
   2. `d` cookie — `~/Library/Application Support/Slack/Cookies` (SQLite, Chromium `v10` AES-128-CBC). Key = `PBKDF2-HMAC-SHA1(keychain_secret, b"saltysalt", 1003, 16)`; secret = `security find-generic-password -w -s "Slack Safe Storage" -a "Slack Key"` (account is **"Slack Key"**, not "Slack"); IV = 16×`0x20`. Copy the DB before reading (live lock).
-  Working extractor: `/tmp/slack_creds.py` → writes `~/.claude/connections/slack.json` (0600; `connections/` is gitignored).
+  Packaged as the **`slack-read` skill** (`skills/slack-read/scripts/slack_creds.py` + `slack_api.py`: search/history/replies/permalink, auto-refresh on `invalid_auth`) → writes `~/.claude/connections/slack.json` (0600; `connections/` is gitignored). First extraction blocks on a macOS keychain Allow dialog.
 - API calls: `POST https://slack.com/api/<method>` with `token=<xoxc>` **and** header `Cookie: d=<cookie>`. Both required.
 - **`conversations.history` is the wrong tool for "everything I said"** — it returns only thread parents plus `thread_broadcast` replies, so it under-counted one year in 4 channels as 64 msgs. `search.messages?query=from:<@UID> in:#<name> after:YYYY-MM-DD&sort=timestamp&sort_dir=asc&count=100` returned the true 288. Search matches carry **no `thread_ts` field** — derive it from `permalink` (`?thread_ts=`); absent ⇒ the message is the thread root.
 - Name resolution `users.info` at ~0.3s spacing; `conversations.replies` ~1s spacing. Cache thread JSON between runs so a formatting fix doesn't re-fetch everything.

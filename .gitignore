@@ -18,6 +18,8 @@ mcp.json
 # Skills (personal only — marketplace plugin skills are in plugins/)
 !skills/
 !skills/learn/
+!skills/slack-read/
+!skills/slack-read/**
 !skills/learn/**
 !skills/reground/
 !skills/reground/**

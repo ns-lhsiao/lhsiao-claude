@@ -457,3 +457,51 @@
 - `apiKeyHelper failed: exited 127: /usr/local/bin/sovin: No such file` means the symlink is gone; the binary is still at `/Library/Application Support/Netskope/Sovin/bin/sovin-cli`. Fix: `sovin-link install standalone` as root. `! sudo ...` has no tty and fails, so use `osascript -e 'do shell script "\"…/sovin-link\" install standalone" with administrator privileges'` (GUI password prompt).
 - Correction to the earlier note: Shuttle works with the Netskope Client tunnel DISCONNECTED_BYUSER (verified 2026-12-14). `upstream_unavailable` / 502 from Nexus was transient or server-side, not caused by the tunnel being off.
 - **`SendMessage` resume of a failed subagent dies with `model_not_found` if the session's model id changed mid-session** (2026-12-15: agent spawned as `netskope/us.anthropic.claude-sonnet-5-5` first hit a transient 502, then the resumed run got 400 "model identifier is invalid" because the gateway id became `us.anthropic.claude-sonnet-5-5`). A resume replays the model id baked into the agent at spawn time. Fix: spawn a fresh `Agent` (inherits the current id) with the original prompt; don't retry the resume.
+
+## tenant-db-query: `Unknown database 'tenantNdb'` means wrong TENANT ID as often as wrong MP (2026-12-15)
+
+Ran the tenant-db-query skill for tenant `11166` on SJC1 → `ERROR 1049 (42000): Unknown database 'tenant11166db'`.
+Read that as "MP wrong" and started planning a 12-prod-MP probe; user cancelled and supplied the correct id (`9495`),
+which succeeded on the same SJC1 immediately.
+
+- The error only says "this MP has no DB for this tenant". Both the tenant id and the MP can be wrong.
+- Check the tenant id against the user's source list FIRST (typo / adjacent id), and ask before fanning out
+  across prod MPs — a 12-MP probe is 12 kubectl execs against live customer DBs for a one-character fix.
+- AskUserQuestion probe prompt worked: user picked "Cancel" and handed over the real id.
+
+## macOS Apple ssh `crypto.conf` silently pins KEX to ecdh-sha2-nistp256 (2026-12-15)
+
+Following the PQC/SSH Confluence page, `ssh -vT git@github.com` negotiated
+`ecdh-sha2-nistp256` even though OpenSSH 9.9p2 supports `mlkem768x25519-sha256`
+and `ssh -Q kex` listed it. Cause is Apple's `/etc/ssh/crypto.conf` (included via
+`/etc/ssh/ssh_config.d/100-macos.conf` → `Host *`), which sets:
+
+```
+KexAlgorithms ^ecdh-sha2-nistp256
+```
+
+The `^` prefix *prepends* to the built-in list, so ecdh-sha2-nistp256 wins the
+negotiation against any server that also supports it (GitHub does). Fix is a
+user `~/.ssh/config` block — a plain (non-`^`) `KexAlgorithms` replaces the
+whole list:
+
+```
+Host *
+  KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256
+```
+
+Verify with `ssh -G github.com | grep -i kexalgorithms` (shows the effective list)
+and `ssh -vT git@github.com 2>&1 | grep 'kex: algorithm'`.
+Do NOT swap `/etc/ssh/crypto.conf` for `fips.conf` or edit system files — the user
+config block is enough and survives OS updates.
+
+- Sandboxed `ssh` to external hosts fails with `Could not resolve hostname` (egress
+  filter, not DNS). Run ssh/gh key checks with `dangerouslyDisableSandbox: true`.
+
+- Slack DM/channel testing with `slack-write` + `slack-read` (3.0 assistant): `chat.postMessage` of
+  `/lunch-admin` is plain text (no slash command, no button press) → only the DM assistant and listener
+  silence are testable; slash/modal/buttons need cmux browser. `slack-read` returns `text` only, no
+  blocks/footer. Foreground `sleep N; cmd` is blocked by the harness → just run the read (or Monitor).
+  Poll granularity (6 s × stable-twice) is not real latency. Send/poll helper pattern: send with
+  `--send`, parse `ts=`, poll `history --oldest <ts>` until the bot text is stable.
+

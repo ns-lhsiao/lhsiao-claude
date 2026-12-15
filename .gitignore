@@ -15,6 +15,10 @@ mcp.json
 !scripts/
 !scripts/**
 
+# Landed design artifacts (/wb:spec:land, cross-cutting tier)
+!specs/
+!specs/**
+
 # Skills (personal only — marketplace plugin skills are in plugins/)
 !skills/
 !skills/learn/

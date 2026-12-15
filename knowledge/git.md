@@ -153,6 +153,7 @@
   - **2026-11-17 (mf-client worktree)**: `yarn install --ignore-scripts` skips husky -> `.husky/_/husky.sh` missing and commit aborts; run `npx husky install` first (never --no-verify). `fix(ENG-NNN):` form also rejected (re-learned; this section already covered it).
 
 - **`~/.claude` `.gitignore` is allowlist (`*`)**: new skill dirs need `git add -f`; follow-up edits to already-tracked files need `git add -u <path>` (plain `git add <dir>` still refuses as ignored).
+- **`~/.claude` (`ns-lhsiao/lhsiao-claude`) = user's own repo → commit & push straight to `main`, no PR.** Worktree + topic branch still fine for isolation; finish with `git -C ~/.claude merge --ff-only <branch> && git push origin main`, then remove worktree + delete branch (local + remote). Don't stop to offer a PR (user correction 2026-12-15).
 
 - **2026-11-26 (mf-client worktree, ENG-1426565)**: the narrow-refspec `gh pr create` trap recurs in mf-client too — `git push -u origin <branch>` succeeds, then `gh pr create` aborts "you must first push the current branch to a remote, or use the --head flag". Retry: `gh pr create --head <branch> --base master`. Separately the `.husky/_/husky.sh` missing trap (noted 2026-11-17) recurred and I wrongly reached for `--no-verify`; correct first move is `npx husky install` in the worktree. For CI-only commits that touch only `.py`/`.yml`/`.md`, lint-staged is a no-op so the impact was nil, but install husky to keep the hook honest.
 

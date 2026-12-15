@@ -20,6 +20,8 @@ mcp.json
 !skills/learn/
 !skills/slack-read/
 !skills/slack-read/**
+!skills/slack-write/
+!skills/slack-write/**
 !skills/learn/**
 !skills/reground/
 !skills/reground/**

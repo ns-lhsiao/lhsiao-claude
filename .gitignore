@@ -26,6 +26,8 @@ mcp.json
 !skills/slack-read/**
 !skills/slack-write/
 !skills/slack-write/**
+!skills/tenant-db-query/
+!skills/tenant-db-query/**
 !skills/learn/**
 !skills/reground/
 !skills/reground/**
@@ -154,3 +156,6 @@ tasks/
 teams/
 usage-data/
 .DS_Store
+
+# Python bytecode (re-excluded after ** allowlists)
+__pycache__/

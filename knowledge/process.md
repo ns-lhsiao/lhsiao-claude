@@ -523,3 +523,5 @@ reasoning tokens (512 is cheap insurance), and log the classifier outcome
 (`ok` / `unparseable` / `failed`) so a permanently failing guard is visible
 rather than silently fail-open. Project record:
 `docs/lunch-agent.md` (scope guard) + `src/agent/agent-scope.service.ts`.
+
+- **yamllint not on PATH** (ngweb-actions etc.): run `uvx yamllint -c .yamllint.yml <file>`. Diff against `git show origin/<base>:<file>` baseline before blaming your change; ngweb-actions `sidecar_cleanup.yaml` already has 4 line-length errors on develop.

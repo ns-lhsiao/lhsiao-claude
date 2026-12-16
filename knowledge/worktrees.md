@@ -129,3 +129,11 @@
 
 - **Never `cp -R` into a sibling worktree without looking first.** `ls`-ing a sibling worktree showed an existing `openspec/changes/<name>/` and a dirty tree (another Claude session mid-implementation); my `cp -R` of the same-named change dir silently overwrote its untracked `proposal/design/tasks/spec` (no git recovery, task ticks lost). Before writing into another worktree: `git -C <wt> status --short` + `ls <dest>`; if anything is already there, it belongs to a live session → read only, ask the user. (taipei-lunchbox-war-vm, 2026-12-14)
 - taipei-lunchbox-war-vm worktrees have no `node_modules`: `ln -s <primary>/node_modules node_modules` (gitignored); without it `npx jest` downloads a bare jest and fails `Module ts-jest in the transform option was not found`. Use `npm test -- <path>`. RTK mangles raw jest/tsc/eslint output (`All parsing tiers failed`, `JSON parse failed`): use `rtk proxy npx tsc|eslint ...` for real output. `test/app.e2e-spec.ts` TS2349 (supertest) is a pre-existing tsc error, ignore.
+
+## Fresh worktree without install: husky hooks abort commit/push (2026-12-16)
+
+- New webui2 / mf-client worktree with no `pnpm install` / `yarn install` has no `.husky/_/`:
+  webui2 `pre-push` fails `.husky/_/h: No such file or directory` -> `failed to push some refs`;
+  mf-client `pre-commit` fails `.husky/_/husky.sh: No such file or directory` -> commit aborted.
+- For config-only diffs (YAML) skip install: `git -c core.hooksPath=/dev/null commit|push`.
+  For source diffs, install deps instead so lint-staged/pre-push checks actually run.

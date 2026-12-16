@@ -13,8 +13,14 @@ description: >-
 
 # Sidecar deploy status
 
+The skill installs to either `~/.claude/skills/sidecar-deploy-status/`
+(user-level) or `<project>/.claude/skills/sidecar-deploy-status/`
+(project-level). Resolve the script path from whichever exists, then run:
+
 ```bash
 ~/.claude/skills/sidecar-deploy-status/scripts/status.sh <recipe> <npe-suffix> [pr] [owner/repo]
+# or, project-level install:
+.claude/skills/sidecar-deploy-status/scripts/status.sh <recipe> <npe-suffix> [pr] [owner/repo]
 # e.g. status.sh webui2 npe-pr-4071      (pr inferred from npe-pr-N, repo defaults netSkope/<recipe>)
 ```
 

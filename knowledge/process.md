@@ -505,3 +505,21 @@ config block is enough and survives OS updates.
   Poll granularity (6 s × stable-twice) is not real latency. Send/poll helper pattern: send with
   `--send`, parse `ts=`, poll `history --oldest <ts>` until the bot text is stable.
 
+
+## Reasoning-model token caps: a tiny `max_tokens` yields empty content, not a short answer (2026-12-16)
+
+`glm-5p3-flash` (Fireworks) is a reasoning model: completion tokens are spent on
+hidden reasoning before the visible answer (~50 tokens for a one-word reply).
+A classifier capped at `max_tokens: 8` (even 32) came back with
+`finish_reason: "length"` and `content: null`. The transport (`FireworksClient`)
+treats `finish_reason=length` as a retryable `truncated` error, and the caller's
+fail-open path swallowed it — so the guard silently never fired and only the
+prompt was enforcing the rule. Live symptom: the bot refused in its own words
+instead of the fixed constant.
+
+**How to apply:** when a small call needs a one-word/JSON answer, probe the
+model directly at 8/32/128/512 tokens before trusting the cap; size the cap for
+reasoning tokens (512 is cheap insurance), and log the classifier outcome
+(`ok` / `unparseable` / `failed`) so a permanently failing guard is visible
+rather than silently fail-open. Project record:
+`docs/lunch-agent.md` (scope guard) + `src/agent/agent-scope.service.ts`.

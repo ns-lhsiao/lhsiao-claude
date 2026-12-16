@@ -7,8 +7,9 @@
 
 This script NEVER mutates the VM. Every write path prints a command sequence for
 a human to review and run, because the target nginx serves ALL of QA01 and a bad
-config there is everyone's outage. Reads go over `tsh ssh` and need sudo on the
-VM because the generated configs are 0600 root.
+config there is everyone's outage. Reads go over `tsh ssh` without sudo: most
+generated configs are 0644. Three are 0600 root (rtp11/rtp14/rtp16 as of
+2026-10-30); those report as unreadable rather than as "no tenants bound".
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import re
 import shlex
 import subprocess
 import sys
+from typing import NamedTuple
 
 # --- pinned target ----------------------------------------------------------
 
@@ -34,6 +36,18 @@ SERVER_NAME_GREP = r"^[[:space:]]*server_name[[:space:]]"
 
 VALIDATE = f"sudo nginx -t -c {NGINX_CONF}"
 RELOAD = "sudo supervisorctl signal HUP nginx"
+
+# Printed wherever the script detects that this login cannot run sudo. Naming the
+# permission matters more than naming the console: the request is for
+# `qa01-mp-npe/root`, and asking Lumo for bare "sudo" gets the wrong thing.
+SUDO_HELP = (
+    "No sudo for this login on the QA01 nginx VM.\n"
+    "Request the `qa01-mp-npe/root` permission in Lumo (the SSH permission for\n"
+    "qa01-mp-npe, shown as `SSH: qa01-mp-npe/root`), then re-login with tsh.\n"
+    "Put the reason in the business-justification field: what you are changing\n"
+    "on the VM and why. Without it the nginx -t dry run and the reload cannot\n"
+    "be run at all."
+)
 
 
 class Fail(Exception):
@@ -76,24 +90,57 @@ def validate_ns_id(ns_id: str) -> str:
     return ns_id
 
 
-def read_bindings(ns_id: str | None = None) -> dict[str, list[str]]:
-    """Return {ns_id: [tenant, ...]} straight from the VM."""
+_SUDO_CACHE: bool | None = None
+
+
+def has_sudo() -> bool:
+    """Whether this login can run sudo non-interactively on the VM.
+
+    Probed separately from any read so that "cannot read" and "matched nothing"
+    stay distinguishable. A teleport login is commonly unprivileged with a
+    locked password, so this is a normal state, not an error.
+    """
+    global _SUDO_CACHE
+    if _SUDO_CACHE is None:
+        _SUDO_CACHE = ssh("sudo -n true 2>/dev/null && echo yes || echo no").strip() == "yes"
+    return _SUDO_CACHE
+
+
+class Binding(NamedTuple):
+    tenants: list[str]
+    # A config we cannot read is NOT a config with no tenants. Conflating the two
+    # is how `show` reported every namespace as unbound for readers without sudo.
+    unreadable: bool = False
+
+
+def read_bindings(ns_id: str | None = None) -> dict[str, Binding]:
+    """Return {ns_id: Binding} straight from the VM."""
     glob = f"webui_proxy_{ns_id}.nginx.conf" if ns_id else "webui_proxy_rtp*.nginx.conf"
     remote = (
         f'for f in {CONF_DIR}/{glob}; do '
         '[ -e "$f" ] || continue; '
         'b=$(basename "$f" .nginx.conf); '
-        f'sn=$(sudo grep -m1 -E {shlex.quote(SERVER_NAME_GREP)} "$f" '
-        r"""| sed -e 's/^[[:space:]]*server_name[[:space:]]*//' -e 's/;[[:space:]]*$//'); """
-        'echo "${b#webui_proxy_}|$sn"; '
+        # Most generated configs are 0644. Three are 0600 root and need sudo,
+        # which not every login holds. Readability is decided by `[ -r ]` and by
+        # whether sudo works at all, never by grep's exit status: an anchored
+        # grep legitimately finds nothing and also exits nonzero.
+        'if [ -r "$f" ]; then '
+        f'sn=$(grep -m1 -E {shlex.quote(SERVER_NAME_GREP)} "$f" 2>/dev/null '
+        r"""| sed -e 's/^[[:space:]]*server_name[[:space:]]*//' -e 's/;[[:space:]]*$//'); st=ok; """
+        "elif sudo -n true 2>/dev/null; then "
+        f'sn=$(sudo -n grep -m1 -E {shlex.quote(SERVER_NAME_GREP)} "$f" 2>/dev/null '
+        r"""| sed -e 's/^[[:space:]]*server_name[[:space:]]*//' -e 's/;[[:space:]]*$//'); st=ok; """
+        "else sn=; st=unreadable; fi; "
+        'echo "${b#webui_proxy_}|$st|$sn"; '
         "done"
     )
-    out: dict[str, list[str]] = {}
+    out: dict[str, Binding] = {}
     for line in ssh(remote).splitlines():
-        if "|" not in line:
+        parts = line.split("|", 2)
+        if len(parts) != 3:
             continue
-        ns, sn = line.split("|", 1)
-        out[ns.strip()] = sn.split()
+        ns, status, sn = parts
+        out[ns.strip()] = Binding(sn.split(), status.strip() == "unreadable")
     return out
 
 
@@ -109,11 +156,23 @@ def cmd_show(args: argparse.Namespace) -> int:
         print("Nothing is bound, so those tenants fall through to qa01-mp-npe--webui.")
         return 1
     print(f"host: {VM_HOST} (cluster {TSH_CLUSTER})\n")
+    unreadable: list[str] = []
     for ns in sorted(bindings):
-        tenants = bindings[ns] or ["(none - suspicious, see nginx-internals.md)"]
+        binding = bindings[ns]
+        if binding.unreadable:
+            unreadable.append(ns)
+            tenants = ["(unreadable - config is 0600 root; needs sudo)"]
+        else:
+            tenants = binding.tenants or ["(none - suspicious, see nginx-internals.md)"]
         print(f"{ns}:")
         for t in tenants:
             print(f"    {t}")
+    if unreadable:
+        print(
+            f"\n{len(unreadable)} config(s) unreadable as this login: "
+            f"{' '.join(unreadable)}.\n"
+            "'unreadable' is NOT 'no tenants bound'.\n\n" + SUDO_HELP
+        )
     print(
         "\nSource of truth is the server_name line in "
         f"{CONF_TEMPLATE.format(ns='<ns>')}.\n"
@@ -140,6 +199,30 @@ def emit_login() -> None:
     print()
 
 
+def warn_if_no_sudo() -> None:
+    """Every command in a write sequence needs root; say so before they scroll by."""
+    if not has_sudo():
+        for line in SUDO_HELP.splitlines():
+            print(f"# !! {line}")
+        print()
+
+
+def _require_readable(ns_id: str, existing: Binding | None, action: str) -> list[str]:
+    """Refuse to guess at a binding we could not read.
+
+    Treating an unreadable config as absent would have `add` announce a
+    first-time generation (and lose the existing tenant list from the emitted
+    command) and `remove` claim there is nothing to remove. Both are wrong in the
+    one direction that matters -- straight at a live shared config.
+    """
+    if existing is not None and existing.unreadable:
+        raise Fail(
+            f"{ns_id}: config exists but is unreadable as this login, so the "
+            f"current tenants cannot be checked before {action}.\n\n{SUDO_HELP}"
+        )
+    return list(existing.tenants) if existing is not None else []
+
+
 def cmd_add(args: argparse.Namespace) -> int:
     ns_id = validate_ns_id(args.ns_id)
     if not args.emit:
@@ -149,11 +232,12 @@ def cmd_add(args: argparse.Namespace) -> int:
         )
         return 3
 
-    existing = read_bindings(ns_id).get(ns_id)
+    binding = read_bindings(ns_id).get(ns_id)
+    existing = _require_readable(ns_id, binding, "adding a tenant")
     webui_address = args.webui_address or f"webui-{ns_id}.qa01-mp-npe-{ns_id}--webui"
 
     emit_header("Add tenant(s)", ns_id)
-    if existing is None:
+    if binding is None:
         print("# NOTE: no config exists yet for this ns-id -> FIRST-TIME generation.")
         print("#       The script refuses to overwrite pre-existing generated files.")
         if not args.apiv1_address:
@@ -178,6 +262,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     setup.append("--tenants " + " ".join(shlex.quote(t) for t in args.tenants))
 
     emit_login()
+    warn_if_no_sudo()
     print("# 1. generate / append")
     print("  " + " \\\n    ".join(setup))
     print("\n# 2. dry run - MUST pass before reloading")
@@ -201,8 +286,9 @@ def cmd_remove(args: argparse.Namespace) -> int:
         )
         return 3
 
-    existing = read_bindings(ns_id).get(ns_id)
-    if existing is None:
+    binding = read_bindings(ns_id).get(ns_id)
+    existing = _require_readable(ns_id, binding, "removing a tenant")
+    if binding is None:
         print(f"no config for {ns_id}; nothing to remove")
         return 1
 
@@ -234,6 +320,7 @@ def cmd_remove(args: argparse.Namespace) -> int:
     new_line = "    server_name         " + " ".join(survivors) + ";"
 
     emit_login()
+    warn_if_no_sudo()
     print("# 1. back up (this backup is your rollback)")
     print(f"  sudo cp -p {conf} {conf}.bak.$(date +%Y%m%d%H%M%S)")
     print(f"  sudo ls -la {conf}.bak.*")

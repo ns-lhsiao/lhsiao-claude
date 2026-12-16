@@ -57,6 +57,11 @@ tenant hostname ──> ngsslwebui01 (shared VM, ALL qa01 tenants)
   script has been observed to be newer than the published runbook -- it generates
   more files and supports capabilities the runbook does not document. Trust the VM.
 
+- **No sudo? Request `qa01-mp-npe/root` in Lumo before anything else.** Every write
+  path here needs root, and a teleport login is not a privileged login. Do not
+  improvise, do not ask for someone else's password, and do not try to work
+  around it. See "Getting root" in `references/teleport-access.md`.
+
 - **Never point this at production.** The same `ngsslwebui0N` hostname pattern
   exists in every POP. Only `ngsslwebui01.qa01-mp-npe.nc1.iad0.nsscloud.net`
   (teleport cluster `iad0`) is in scope. Do not adapt these commands to a
@@ -111,12 +116,17 @@ By hand:
 
 ```bash
 tsh ssh --cluster iad0 ngsslwebui01.qa01-mp-npe.nc1.iad0.nsscloud.net -- \
-  'sudo grep -nE "^[[:space:]]*server_name[[:space:]]" /etc/nginx/conf.d/webui_proxy_rtp12.nginx.conf'
+  'grep -nE "^[[:space:]]*server_name[[:space:]]" /etc/nginx/conf.d/webui_proxy_rtp12.nginx.conf'
 ```
 
 Two things that trip people up:
 
-- The configs are `0600 root`, so plain `cat` gives `Permission denied`. Use `sudo`.
+- **Do not reach for `sudo` to read.** Most generated configs are `0644`, so a
+  plain `grep` works. A few are `0600 root` (`rtp11`/`rtp14`/`rtp16` as of
+  2026-10-30) and those need `sudo`; check with `ls -l` before assuming. Running
+  `sudo grep` when you do not hold sudo prints a password error and returns
+  nothing, which reads exactly like "no tenants bound" -- do not conclude that
+  from an empty result.
 - **Anchor the pattern.** A loose `grep server_name` also matches
   `proxy_ssl_server_name on;` several times in the same file, so you get three
   hits and pick the wrong line. Only the anchored `^\s*server_name\s` match is
@@ -232,7 +242,17 @@ script produces more than the runbook documents, so removing the whole
 - **Tenant still shows the old UI.** Confirm the hostname is in `server_name`
   *and* that nginx has been reloaded since the edit. Then confirm the namespace
   actually has a running pod (`qa01-parallel-namespace-deploy`'s `verify`).
-- **`Permission denied` reading a config.** Files are `0600 root`; use `sudo`.
+- **`Permission denied` reading a config.** That config is `0600 root` and needs
+  `sudo`; the rest are `0644`. If you cannot get sudo, the config is unreadable to
+  you -- which is not the same as the namespace having no tenants.
+- **No sudo / `may not run sudo` / a `sudo` password prompt.** A teleport login on
+  this VM is unprivileged. Request the `qa01-mp-npe/root` permission in Lumo
+  (shown as `SSH: qa01-mp-npe/root`), then re-login with `tsh`. See "Getting root"
+  in `references/teleport-access.md`. `pns_routing.py` prints this same hint as
+  soon as it detects the condition.
+- **`show` lists `(none - suspicious)` for every namespace.** Almost always the
+  read was silently denied, not an actually-empty config. Re-check with a plain
+  `grep` (no `sudo`).
 - **`grep server_name` returns three hits.** You matched
   `proxy_ssl_server_name`; anchor the pattern.
 - **Script says a file already exists.** You are on the first-time path for an

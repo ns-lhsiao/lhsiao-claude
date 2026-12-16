@@ -12,10 +12,14 @@ description: >-
 
 # webui2 sidecar probe
 
-Run:
+The skill installs to either `~/.claude/skills/webui2-sidecar-probe/`
+(user-level) or `<project>/.claude/skills/webui2-sidecar-probe/` (project-level).
+Resolve the script path from whichever exists, then run:
 
 ```bash
 ~/.claude/skills/webui2-sidecar-probe/scripts/probe.sh <tenant-host> <npe-env> [cookie]
+# or, project-level install:
+.claude/skills/webui2-sidecar-probe/scripts/probe.sh <tenant-host> <npe-env> [cookie]
 # e.g. probe.sh cpcs-auth-3.qa.boomskope.com npe-pr-4071
 ```
 

@@ -5452,3 +5452,75 @@ Rebasing (1/1)                                                                
 Rebasing (1/1)                                                                                Successfully rebased and updated refs/heads/dev-graphify.
 /Users/lhsiao/.claude/scripts/graphify-webui-maintain.sh: line 48: graphify: command not found
 2026-11-30T22:35:00+08:00 [/Users/lhsiao/ns/git/webui-dev-graphify] ABORT: graphify refresh failed
+From github.com:netSkope/webui
+   e707ed927f1..86b2e85da43  develop               -> origin/develop
+From github.com:netSkope/webui
+   ec1c66af266..2cfd068ec33  bot-deploy-pns-rtp-06 -> origin/bot-deploy-pns-rtp-06
+ * [new branch]              bugfix/ENG-662152-emailoutbound -> origin/bugfix/ENG-662152-emailoutbound
+ * [new branch]              bugfix/ENG-703057/eb-rtp -> origin/bugfix/ENG-703057/eb-rtp
+ * [new branch]              bugfix/ENG-705101     -> origin/bugfix/ENG-705101
+error: cannot lock ref 'refs/remotes/origin/bot-deploy-pns-rtp-06': is at 2cfd068ec3334d2beadd44acf16232c20719c845 but expected ec1c66af266953345939447d9e276bc1c0d812ae
+ ! ec1c66af266..2cfd068ec33  bot-deploy-pns-rtp-06 -> origin/bot-deploy-pns-rtp-06  (unable to update local ref)
+ * [new branch]              bugfix/ENG-998505/Internal_Domain_UI -> origin/bugfix/ENG-998505/Internal_Domain_UI
+ * [new branch]              bugfix/ENG-662152-emailoutbound -> origin/bugfix/ENG-662152-emailoutbound
+ * [new branch]              bugfix/rtp-row-drag-drop -> origin/bugfix/rtp-row-drag-drop
+ * [new branch]              bugfix/ENG-703057/eb-rtp -> origin/bugfix/ENG-703057/eb-rtp
+error: cannot lock ref 'refs/remotes/origin/develop': is at 86b2e85da4302a02cd77fdfc72e4401c07ac9204 but expected e707ed927f1f9180d7ff391d21b9b2b16552b3b7
+ ! e707ed927f1..86b2e85da43  develop               -> origin/develop  (unable to update local ref)
+ * [new branch]              bugfix/ENG-705101     -> origin/bugfix/ENG-705101
+ * [new branch]              doublecommit/ENG-965900/balkan-shell -> origin/doublecommit/ENG-965900/balkan-shell
+ * [new branch]              bugfix/ENG-998505/Internal_Domain_UI -> origin/bugfix/ENG-998505/Internal_Domain_UI
+ * [new branch]              bugfix/rtp-row-drag-drop -> origin/bugfix/rtp-row-drag-drop
+ * [new branch]              doublecommit/ENG-965900/balkan-shell -> origin/doublecommit/ENG-965900/balkan-shell
+   15375a123fd..58caf84cc67  pr/ENG-1007272/rtp-app-instance-custom-tags -> origin/pr/ENG-1007272/rtp-app-instance-custom-tags
+   88c7e0a375d..bb7dd37c07f  pr/ENG-1061108/dem-config-menu -> origin/pr/ENG-1061108/dem-config-menu
+   18648167ca0..caad0a854af  pr/ENG-1169516/webui-from-user-constraint -> origin/pr/ENG-1169516/webui-from-user-constraint
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1007272/rtp-app-instance-custom-tags': is at 58caf84cc67cb3e1a721366876fc8d083e6b2525 but expected 15375a123fd5b1ae40c94133d327137c23b5bb0f
+ ! 15375a123fd..58caf84cc67  pr/ENG-1007272/rtp-app-instance-custom-tags -> origin/pr/ENG-1007272/rtp-app-instance-custom-tags  (unable to update local ref)
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1061108/dem-config-menu': is at bb7dd37c07f8962ab69fc924e8be6f76b56cb748 but expected 88c7e0a375df51d3d226d7e11e3048876b980910
+ ! 88c7e0a375d..bb7dd37c07f  pr/ENG-1061108/dem-config-menu -> origin/pr/ENG-1061108/dem-config-menu  (unable to update local ref)
+ * [new branch]              pr/ENG-1349541/skopeit-saas-agent-mcp-fields -> origin/pr/ENG-1349541/skopeit-saas-agent-mcp-fields
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1169516/webui-from-user-constraint': is at caad0a854af67348f3b8a4697651b2de30710f6d but expected 18648167ca09766b4aad80e522a56c09f8f86c91
+ ! 18648167ca0..caad0a854af  pr/ENG-1169516/webui-from-user-constraint -> origin/pr/ENG-1169516/webui-from-user-constraint  (unable to update local ref)
+ * [new branch]              pr/ENG-1363473/obfuscate-secret-body-logging -> origin/pr/ENG-1363473/obfuscate-secret-body-logging
+ * [new branch]              pr/ENG-1349541/skopeit-saas-agent-mcp-fields -> origin/pr/ENG-1349541/skopeit-saas-agent-mcp-fields
+ * [new branch]              pr/ENG-1363473/obfuscate-secret-body-logging -> origin/pr/ENG-1363473/obfuscate-secret-body-logging
+ * [new branch]              pr/ENG-1371257/dryrun-token-optional -> origin/pr/ENG-1371257/dryrun-token-optional
+ * [new branch]              pr/ENG-1371257/force-mode-cutover -> origin/pr/ENG-1371257/force-mode-cutover
+ * [new branch]              pr/ENG-1371257/dryrun-token-optional -> origin/pr/ENG-1371257/dryrun-token-optional
+ * [new branch]              pr/ENG-1371257/force-mode-cutover -> origin/pr/ENG-1371257/force-mode-cutover
+ * [new branch]              pr/ENG-1375882/epdlp-template-delete-guard-v2 -> origin/pr/ENG-1375882/epdlp-template-delete-guard-v2
+   d7209df4170..313cd0d638c  pr/ENG-1393618/balkan-completions-exclusions -> origin/pr/ENG-1393618/balkan-completions-exclusions
+ * [new branch]              pr/ENG-1403953/refresh-time-skip-signal -> origin/pr/ENG-1403953/refresh-time-skip-signal
+   7770049f0ad..f003d5c20c0  pr/ENG-1404301/lowercase-scope-groups -> origin/pr/ENG-1404301/lowercase-scope-groups
+   91de7a680c0..d0c8d2bac46  pr/ENG-1421326/casbapi-um-v2-user-groups -> origin/pr/ENG-1421326/casbapi-um-v2-user-groups
+ * [new branch]              pr/ENG-1375882/epdlp-template-delete-guard-v2 -> origin/pr/ENG-1375882/epdlp-template-delete-guard-v2
+ * [new branch]              pr/ENG-1439252/reorder-group-audit -> origin/pr/ENG-1439252/reorder-group-audit
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1393618/balkan-completions-exclusions': is at 313cd0d638cdf4c0faa4af56bd1467bfc39a76de but expected d7209df4170658e69a6b888826586a9dc4b835e7
+ ! d7209df4170..313cd0d638c  pr/ENG-1393618/balkan-completions-exclusions -> origin/pr/ENG-1393618/balkan-completions-exclusions  (unable to update local ref)
+ * [new branch]              pr/ENG-1403953/refresh-time-skip-signal -> origin/pr/ENG-1403953/refresh-time-skip-signal
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1404301/lowercase-scope-groups': is at f003d5c20c035cb64c774d12b4077dd97b874a39 but expected 7770049f0adeaf2c9e90089b7052af6028718205
+ ! 7770049f0ad..f003d5c20c0  pr/ENG-1404301/lowercase-scope-groups -> origin/pr/ENG-1404301/lowercase-scope-groups  (unable to update local ref)
+ * [new branch]              pr/ENG-1453561/legacy-nav-hrefs-allowlist-r144 -> origin/pr/ENG-1453561/legacy-nav-hrefs-allowlist-r144
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1421326/casbapi-um-v2-user-groups': is at d0c8d2bac46e205a8f78a41af9d50fb3f7fe3786 but expected 91de7a680c0c2f009554fe4f15cb1b494f5bd4db
+ ! 91de7a680c0..d0c8d2bac46  pr/ENG-1421326/casbapi-um-v2-user-groups -> origin/pr/ENG-1421326/casbapi-um-v2-user-groups  (unable to update local ref)
+ * [new branch]              pr/ENG-1439252/reorder-group-audit -> origin/pr/ENG-1439252/reorder-group-audit
+ * [new branch]              pr/ENG-1458332/marketplace-settings-nav-r144 -> origin/pr/ENG-1458332/marketplace-settings-nav-r144
+ * [new branch]              pr/ENG-1453561/legacy-nav-hrefs-allowlist-r144 -> origin/pr/ENG-1453561/legacy-nav-hrefs-allowlist-r144
+ * [new branch]              pr/ENG-1458332/marketplace-settings-nav-r144 -> origin/pr/ENG-1458332/marketplace-settings-nav-r144
+ * [new branch]              pr/ENG-1463094/rtp-custom-app-label-filtering -> origin/pr/ENG-1463094/rtp-custom-app-label-filtering
+ * [new branch]              pr/ENG-1480763/review-round1-fixes -> origin/pr/ENG-1480763/review-round1-fixes
+ * [new branch]              pr/ENG-1463094/rtp-custom-app-label-filtering -> origin/pr/ENG-1463094/rtp-custom-app-label-filtering
+   0f2ef4d8519..6cb63458bd8  pr/ENG-1492246/nhi-internal-gateway-url -> origin/pr/ENG-1492246/nhi-internal-gateway-url
+ * [new branch]              pr/ENG-1480763/review-round1-fixes -> origin/pr/ENG-1480763/review-round1-fixes
+ * [new branch]              pr/ENG-1503903/steering-exception-id-invariant -> origin/pr/ENG-1503903/steering-exception-id-invariant
+error: cannot lock ref 'refs/remotes/origin/pr/ENG-1492246/nhi-internal-gateway-url': is at 6cb63458bd86fb3e1adaca090ed0dca43ecbdeca but expected 0f2ef4d8519e56a1b8af8a427e63dd605ee19e99
+ ! 0f2ef4d8519..6cb63458bd8  pr/ENG-1492246/nhi-internal-gateway-url -> origin/pr/ENG-1492246/nhi-internal-gateway-url  (unable to update local ref)
+ * [new branch]              pr/ENG-1503903/steering-exception-id-invariant -> origin/pr/ENG-1503903/steering-exception-id-invariant
+ * [new branch]              pr/SPM-50908/drop-spm-policies-precheck -> origin/pr/SPM-50908/drop-spm-policies-precheck
+ + 19054dc965a...dc5acbb1043 renovate/artifactory.netskope.io-org-base-docker-cloud-ng-ngweb-2404-replacement -> origin/renovate/artifactory.netskope.io-org-base-docker-cloud-ng-ngweb-2404-replacement  (forced update)
+ * [new branch]              pr/SPM-50908/drop-spm-policies-precheck -> origin/pr/SPM-50908/drop-spm-policies-precheck
+error: cannot lock ref 'refs/remotes/origin/renovate/artifactory.netskope.io-org-base-docker-cloud-ng-ngweb-2404-replacement': is at dc5acbb10438ebb0409d4ac63b5035dc69e9eb2a but expected 19054dc965a1ba134aada63ca7e3317f26ecc27e
+ ! 19054dc965a...dc5acbb1043 renovate/artifactory.netskope.io-org-base-docker-cloud-ng-ngweb-2404-replacement -> origin/renovate/artifactory.netskope.io-org-base-docker-cloud-ng-ngweb-2404-replacement  (unable to update local ref)
+2026-12-16T00:11:06+08:00 [/Users/lhsiao/ns/git/webui-php-graphify] ABORT: git fetch origin failed
+2026-12-16T00:11:06+08:00 [/Users/lhsiao/ns/git/webui-dev-graphify] ABORT: git fetch origin failed

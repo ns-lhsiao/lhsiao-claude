@@ -104,7 +104,8 @@ generation refuses to overwrite any existing output file.
 Given no remove flag, taking one tenant off a namespace means rewriting the
 `server_name` line in `webui_proxy_rtpXX.nginx.conf`. Constraints:
 
-- the file is `0600 root`
+- the file is usually `0644 root`, occasionally `0600 root`; reads need `sudo`
+  only in the latter case
 - it is live; the next reload by anyone picks up whatever is in it
 - an empty `server_name` is not a valid "disabled" state -- if no tenants remain,
   tear the namespace config down instead
@@ -138,7 +139,7 @@ Success looks like `syntax is ok` + `test is successful`. A reload prints
 ## Reading the current binding
 
 ```bash
-sudo grep -nE "^[[:space:]]*server_name[[:space:]]" \
+grep -nE "^[[:space:]]*server_name[[:space:]]" \
   /etc/nginx/conf.d/webui_proxy_rtpXX.nginx.conf
 ```
 

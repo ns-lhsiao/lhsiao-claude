@@ -76,3 +76,22 @@
 - **Pick a query checkQuery actually accepts on the tenant.** `@netskope-ui/filter` treats only `POST /validate/checkQuery` body `=== 1` as valid. On lhsiao-qa01 `client_status`: `host_info__os eq 'Windows'`, `os eq ...`, `hostname eq ...` → `0` (invalid, editor still shows no `aria-invalid` attr to query); `username eq 'a@b.com'`, `client_version eq '1'` → `1`. First run used an invalid query → no `clientstatus` → looked like the fix failed. Probe candidates in-page first: `fetch('/validate/checkQuery',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({chartQueryString:q,eventType:'client_status',raw:1,token:window.ns.getCsrfToken()})})`.
 - **Resource-timing buffer (250 entries) fills on Devices page** → `performance.getEntriesByType('resource')` filtered by a later timestamp returns `[]` though requests fired. Use `playwright-cli -s=<s> network` (full log, method + status) or `performance.setResourceTimingBufferSize(10000); performance.clearResourceTimings()` before the step. An XHR/fetch monkey-patch installed after mount also misses `callApi` traffic — don't rely on it.
 - **Devbox shared stack already up (`docker ps` shows `web`)** → committed dev-proxy `proxyURLS:[{url:'/mf/client',match:'starts'}]` → `developer.vbox` nginx → `host.docker.internal:8017` serves the worktree dev server fine; no `mfClientProxy` patch needed. Only patch (port + `fallbackServer.host`) in a dev-proxy worktree. Verify with `curl localhost:<proxy>/mf/client/remoteEntry.js | head -c 40` (JS, not `<!DOCTYPE`) + fix-marker scan of loaded chunks.
+
+## mf-client without devbox: tenant shell + `/mf/client` -> local dev server (2026-12-07, ENG-1426440)
+- **No devbox/webui worktree needed when you only change the MFE.** The tenant's own shell serves
+  `/ns`, `/UI_Layer` and `/api`; you only need `/mf/client` to come from the worktree dev server.
+  In a `development-proxy` worktree: `devServer.url = "http://localhost:8017"` and
+  `defaultURLS = [{url:'/mf/client', match:'starts'}]` (drop the `/UI_Layer` + `/ns` entries so the
+  shell loads from the tenant), `fallbackServer.host = <tenant>`.
+- **The dev server's `publicPath` is `auto` (serves at `/`), so the proxy needs
+  `pathRewrite: { '^/mf/client': '' }`.** Without it `GET /mf/client/remoteEntry.js` returns the
+  CRA SPA fallback (`text/html`, ~2.8 KB) instead of JS. Verify: `curl -s <proxy>/mf/client/remoteEntry.js | head -c 40`
+  must not start with `<!DOCTYPE`.
+- **`playwright-cli click` on the tenant login form kills the session.** `click '#username'` then
+  `type` → next call reports "The browser ... is not open". Working form: one `eval` that sets both
+  inputs through the native setter + `dispatchEvent('input'/'change')`, then clicks `#btn-sign-in`
+  in the same call. Logs in and lands on `/ns#/dashboard` first try. (The password is echoed into
+  the tool transcript by the CLI's code echo — treat it as exposed.)
+- **`window.ns.globals.ng_devices_enabled` is not always populated** on newer tenants; use
+  `!!document.querySelector('mf-client')` after navigating to `#/settings/device-management` as the
+  authoritative "is the MFE mounted" check.

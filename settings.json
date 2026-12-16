@@ -1,8 +1,9 @@
 {
+  "apiKeyHelper": "/usr/local/bin/keystone auth get --audience local",
   "awsAuthRefresh": "aws sso login --profile NSBedrockUser-889050210087",
   "env": {
     "AWS_PROFILE": "NSBedrockUser-889050210087",
-    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "CLAUDE_CODE_USE_BEDROCK": "0",
     "AWS_REGION": "us-east-1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "ENABLE_LSP_TOOL": "1",
@@ -16,9 +17,94 @@
     "AWS_CA_BUNDLE": "/Users/lhsiao/netskope-combined-ca-bundle.pem",
     "NODE_EXTRA_CA_CERTS": "/Users/lhsiao/netskope-combined-ca-bundle.pem",
     "REQUESTS_CA_BUNDLE": "/Users/lhsiao/netskope-combined-ca-bundle.pem",
-    "SSL_CERT_FILE": "/Users/lhsiao/netskope-combined-ca-bundle.pem"
+    "SSL_CERT_FILE": "/Users/lhsiao/netskope-combined-ca-bundle.pem",
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8780",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "netskope/us.anthropic.claude-opus-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "netskope/us.anthropic.claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "netskope/us.anthropic.claude-haiku-5-5",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "netskope/us.anthropic.claude-opus-5-5",
+    "ANTHROPIC_SMALL_FAST_MODEL": "netskope/us.anthropic.claude-haiku-5-5",
+    "ANTHROPIC_MODEL": "netskope/us.anthropic.claude-opus-5-5",
+    "CLAUDE_CODE_USE_VERTEX": "0",
+    "CLAUDE_CODE_USE_FOUNDRY": "0",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1048576"
   },
-  "model": "us.anthropic.claude-opus-5-5",
+  "permissions": {
+    "deny": [
+      "WebSearch"
+    ]
+  },
+  "model": "netskope/serverless/deepseek-v4p1-flash-1017[1m]",
+  "modelPicker": {
+    "options": [
+      {
+        "model": "netskope/serverless/ergo-1-0",
+        "label": "ergo-1-0"
+      },
+      {
+        "model": "netskope/serverless/qwen3-6-35b-a3b",
+        "label": "qwen3-6-35b-a3b"
+      },
+      {
+        "model": "fireworks/deepseek-v4p1-flash-1017",
+        "label": "deepseek-v4p1-flash-1017"
+      },
+      {
+        "model": "netskope/serverless/deepseek-v4p1-flash-1017",
+        "label": "deepseek-v4p1-flash-1017"
+      },
+      {
+        "model": "fireworks/minimax-m3",
+        "label": "minimax-m3"
+      },
+      {
+        "model": "fireworks/kimi-k3",
+        "label": "kimi-k3"
+      },
+      {
+        "model": "fireworks/glm-5p3-flash",
+        "label": "glm-5p3-flash"
+      },
+      {
+        "model": "fireworks/glm-5p3",
+        "label": "glm-5p3"
+      },
+      {
+        "model": "fireworks/deepseek-v4p1-flash",
+        "label": "deepseek-v4p1-flash"
+      },
+      {
+        "model": "fireworks/kimi-k3p1-pro",
+        "label": "kimi-k3p1-pro"
+      },
+      {
+        "model": "netskope/us.anthropic.claude-haiku-5-5",
+        "label": "us.anthropic.claude-haiku-5-5"
+      },
+      {
+        "model": "fireworks/muse-spark-open",
+        "label": "muse-spark-open"
+      },
+      {
+        "model": "netskope/us.anthropic.claude-sonnet-5-5",
+        "label": "us.anthropic.claude-sonnet-5-5"
+      },
+      {
+        "model": "netskope/us.anthropic.claude-opus-5-5",
+        "label": "us.anthropic.claude-opus-5-5"
+      },
+      {
+        "model": "gemma-4-E2B-it-Q4_K_M.gguf",
+        "label": "gemma-4-E2B-it-Q4_K_M.gguf"
+      },
+      {
+        "model": "fireworks/ember-1",
+        "label": "ember-1"
+      }
+    ],
+    "replaceBuiltInOptions": true
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -206,6 +292,50 @@
     }
   },
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "effortLevel": "xhigh"
+    },
+    "netskope/serverless/ergo-1-0": {
+      "autoCompactWindow": 868928
+    },
+    "netskope/serverless/qwen3-6-35b-a3b": {
+      "autoCompactWindow": 131072
+    },
+    "fireworks/deepseek-v4p1-flash-1017": {
+      "autoCompactWindow": 1000000
+    },
+    "netskope/serverless/deepseek-v4p1-flash-1017": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/minimax-m3": {
+      "autoCompactWindow": 512000
+    },
+    "fireworks/kimi-k3": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/glm-5p3-flash": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/glm-5p3": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/deepseek-v4p1-flash": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/kimi-k3p1-pro": {
+      "autoCompactWindow": 1000000
+    },
+    "fireworks/muse-spark-open": {
+      "autoCompactWindow": 1000000
+    },
+    "gemma-4-E2B-it-Q4_K_M.gguf": {
+      "autoCompactWindow": 131072
+    },
+    "fireworks/ember-1": {
+      "autoCompactWindow": 1000000
+    }
+  },
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "autoMode": {

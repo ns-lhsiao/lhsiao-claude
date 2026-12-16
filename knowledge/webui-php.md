@@ -47,3 +47,9 @@
 - User correction (ENG-1173261): one-off per-tenant data repair that must run on every tenant goes in a migration file (`extends NS_Migration`), NOT a `controllers/cli/*` subcommand (CLI = manual runbook only). For tenant-DB data fixes user wants `application/migrations/NNN_*.php` (run by `Migrate::update` → `NS_DB_Migration('tenant','provisioner')`). `migrations_ui/tenant/` (`Migrate::ui`, tableOwner `ui`) is a separate track; ask which if unclear.
 - Both tracks use `NS_DB_Migration`: `up()` `true` → recorded in `migrations_run` (never re-runs); `false` → error; `-1` → "not run purposely", NOT recorded → retried next run. CF-off → `return -1` defers.
 - Trap: `libraries/NS_Migration.php::version()` (CI lib) ignores `up()` return — but it is NOT the runner for `migrations/`; don't conclude from it. Check `classes/NS_DB_Migration.php::findMigrationFiles()` for dir→runner mapping.
+
+## lhsiao.qa request routing: PHP vs ms-webui (2026-12-16, ENG-1466573)
+
+- lhsiao.qa (tenant 13986) legacy PHP routes (`/ns`, `/admin_preference/...`) land on **`qa01-mp-npe-rtp05--webui`** (parallel ns), NOT `qa01-mp-npe--webui` — grepping the main ns pod logs for the tenant returns 0 lines.
+- `/api/v2/balkan/*` (e.g. `inline_policies/edit`) goes through Kong to **Go `ms-webui` in `ngweb-v2`**, not PHP. Log grep key there is the Kong uuid request id (`6fd0…`); the nginx-style `1797….<hash>` id appears only inside `X-Netskope-Trid`.
+- Consequence: a PHP-only crash in an RTP edit path cannot be reproduced on this tenant via the UI Save — find the serving backend first (grep all `*webui` ns + `ngweb-v2/ms-webui` for the request id) before concluding "not reproducible".

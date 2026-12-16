@@ -95,3 +95,8 @@
 - **`window.ns.globals.ng_devices_enabled` is not always populated** on newer tenants; use
   `!!document.querySelector('mf-client')` after navigating to `#/settings/device-management` as the
   authoritative "is the MFE mounted" check.
+
+## playwright-cli run-code: waitForResponse + getByRole click killed daemon (2026-12-16, ENG-1466573)
+
+- `run-code` body doing `const p = page.waitForResponse(...); await page.getByRole('button',{name:'SAVE'}).click(); await p` → daemon died ("Session closed"), session lost, stale socket left. Recovery: remove socket files matching slug under `$TMPDIR/pw-*/cli/`, reopen, re-login.
+- Working form: one `eval` that monkeypatches `XMLHttpRequest.prototype.open/send` + `window.fetch` into `window.__cap`, then `button.click()` via DOM; a second `eval` with a setTimeout promise returns `JSON.stringify(window.__cap)`. Captures url/status/x-netskope-request-id/req/res.

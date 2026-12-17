@@ -183,3 +183,4 @@
 - Correct: `git log --all --format='%h %ad %s' -- <path-glob>` (and `-S '<symbol>'`), take the oldest, then
   `git branch -r --contains <sha> | grep Release` for the first release; `git show <sha>:<file>` to confirm the
   behavior existed then. Sanity-check the date against real data (DB timestamps) before publishing it.
+- **webui specifically:** `origin/develop` history restarts at `5de6de53109` (2024-10-10, 13,981 files / 3.3M lines added in one commit). Any "first added" result landing on that commit is meaningless — older history lives only on `origin/ReleaseNNN` branches (not develop ancestors). Red flag: commit subject unrelated to the file.

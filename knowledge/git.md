@@ -168,3 +168,8 @@
 - Symptom that should have tipped it off: `git show <boundary>^` → `fatal: ambiguous argument ... unknown revision` (the graft has no parent), and `git show --stat <boundary>` shows the file **created wholesale** (`233 insertions(+)`) with a subject about something else entirely (e.g. "Update content security policy to allow Sentry app...").
 - Fix: `git fetch --deepen=2000 origin <branch>` (or `--unshallow`) to push `.git/shallow` back past the real commit, then re-run the pickaxe. Also: if the blamed line carries a `^` prefix (boundary marker) in `git blame` output, that commit is a graft, not the author.
 - Cost of missing it: the wrong introducing commit + wrong first-shipping release (off by ~6 weeks / several releases) get reported as fact. Always confirm the pickaxe hit is not the shallow boundary before quoting it.
+
+## webui2 narrow refspec breaks /wb:pr:fix pre-flight (2026-12-17)
+- `git fetch origin "$HEAD_BRANCH"` only writes FETCH_HEAD (refspec tracks master only) → `origin/$HEAD_BRANCH` missing → `git merge --ff-only origin/$HEAD_BRANCH` errors "not something we can merge" and the divergence check is silently skipped.
+- Result (PR #5770): remote branch had been rebased+squashed by another session; local merged master on the stale base; next push rejected "fetch first".
+- Fix: fetch with explicit dst before the ff-only check: `git fetch origin "+refs/heads/$B:refs/remotes/origin/$B"`; then `git merge-base --is-ancestor <local-head> origin/$B` to detect rewrites. Recovery w/o force-push: `git reset --hard origin/$B` + cherry-pick only the new local commits (keep a backup branch).

@@ -173,3 +173,13 @@
 - `git fetch origin "$HEAD_BRANCH"` only writes FETCH_HEAD (refspec tracks master only) → `origin/$HEAD_BRANCH` missing → `git merge --ff-only origin/$HEAD_BRANCH` errors "not something we can merge" and the divergence check is silently skipped.
 - Result (PR #5770): remote branch had been rebased+squashed by another session; local merged master on the stale base; next push rejected "fetch first".
 - Fix: fetch with explicit dst before the ff-only check: `git fetch origin "+refs/heads/$B:refs/remotes/origin/$B"`; then `git merge-base --is-ancestor <local-head> origin/$B` to detect rewrites. Recovery w/o force-push: `git reset --hard origin/$B` + cherry-pick only the new local commits (keep a backup branch).
+
+## "When did X first ship?" — `--diff-filter=A` on one branch lies
+
+- `git log origin/develop --diff-filter=A -- <file>` returns the commit that *last added* the file on that
+  branch's first-parent-ish history. A file deleted and re-added (or brought in by a squash of a long-lived
+  branch) shows the re-add date. ENG-1363473: CloudTap Vault store "added" 2024-10 (R122) per this; real first
+  ship was 2023-10 (R110, ENG-302073, `f7e49608d43`) — a tenant row last-written 2024-02 exposed the error.
+- Correct: `git log --all --format='%h %ad %s' -- <path-glob>` (and `-S '<symbol>'`), take the oldest, then
+  `git branch -r --contains <sha> | grep Release` for the first release; `git show <sha>:<file>` to confirm the
+  behavior existed then. Sanity-check the date against real data (DB timestamps) before publishing it.

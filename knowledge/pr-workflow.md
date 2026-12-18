@@ -118,3 +118,9 @@
 - **`gh pr create --body "$(cat <<'EOF' ... EOF)"` keeps backslashes literally** (quoted heredoc): writing `\`code\`` puts a literal `\`` in the PR body. Use plain backticks inside a quoted heredoc. Repair: `gh pr view N --json body --jq .body | sed 's/\\`/`/g' > f.md && gh api -X PATCH repos/<o>/<r>/pulls/N -F body=@f.md`. (taipei-lunchbox-war-vm PR #3, 2026-12-14)
 - A stacked-PR plan can be overtaken: check `gh pr list --state all --head <base-branch>` and `git fetch` before pushing; the base PR (#2) was already squash/merge-committed, so the right move was `git rebase origin/main` (already-applied duplicate commits are dropped automatically) and a PR against `main`.
 - **webui2 goldens bot pushes `ENG-xxx: test(visual): goldens from CI` onto your PR branch** (2026-12-18, PR #5900) a few minutes after the first push; the next local push is rejected non-fast-forward. Fetch with the narrow-refspec form `git fetch origin "+refs/heads/${B}:refs/remotes/origin/${B}"` (braces: zsh `$B:r` eats `:refs`), then `GIT_LFS_SKIP_SMUDGE=1 git rebase origin/${B}` (no local git-lfs needed for an LFS-pointer-only commit) and push.
+
+## Push to an already-merged PR branch orphans the fix (2026-12-18)
+
+- #5900: while I fixed a CI failure locally, the PR was merged at its old head. My later push re-created the deleted head branch, `git push` printed `* [new branch]`, and the PR API kept showing the old `head.sha`. The fix never reached master, and master broke for every PR that runs the area's integration shards.
+- Before pushing a fix, check `gh pr view N --json state` (not just CI). `[new branch]` on a push to an existing PR branch, or `head.sha` not updating, means the PR is merged or closed.
+- Recovery: new branch from `origin/master`, `cherry-pick` the commit, open a follow-up PR, delete the orphan remote branch.

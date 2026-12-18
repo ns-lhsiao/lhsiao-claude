@@ -35,7 +35,7 @@
       "WebSearch"
     ]
   },
-  "model": "netskope/serverless/deepseek-v4p1-flash-1017[1m]",
+  "model": "netskope/us.anthropic.claude-opus-5-5",
   "modelPicker": {
     "options": [
       {
@@ -334,6 +334,9 @@
     },
     "fireworks/ember-1": {
       "autoCompactWindow": 1000000
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "high"
     }
   },
   "tui": "fullscreen",

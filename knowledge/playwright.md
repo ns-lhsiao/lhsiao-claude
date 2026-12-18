@@ -100,3 +100,7 @@
 
 - `run-code` body doing `const p = page.waitForResponse(...); await page.getByRole('button',{name:'SAVE'}).click(); await p` → daemon died ("Session closed"), session lost, stale socket left. Recovery: remove socket files matching slug under `$TMPDIR/pw-*/cli/`, reopen, re-login.
 - Working form: one `eval` that monkeypatches `XMLHttpRequest.prototype.open/send` + `window.fetch` into `window.__cap`, then `button.click()` via DOM; a second `eval` with a setTimeout promise returns `JSON.stringify(window.__cap)`. Captures url/status/x-netskope-request-id/req/res.
+
+## Notification Log modal re-pops mid-run; Escape does not close it (2026-12-18, ENG-1472634)
+- On dshirsath.qa (webui2 shell) the pinned "Notification Log" dialog reappears after each fresh `goto`/`reload`, and `Escape` does NOT dismiss it — the modal blocks every later locator (`combobox`/`radio` click → 30s timeout, "found getByRole('dialog') intercepting"). Fix: `page.addLocatorHandler(page.getByTestId('notification-log-dialog'), d => d.getByRole('button', { name: 'Close', exact: true }).click())`. Picking the first empty-text button via DOM eval misses (the Close button carries text "Close").
+- Same run: lhsiao-qa01 creds (`~/.claude/tenants.json`) DO log in to dshirsath.qa via `/locallogin`; sidecar routing for mf-client = route-level `x-npe-env` only on `**/mf/client/**` (`ctx.route` + `route.continue({headers})`), verified by in-page `fetch('/mf/client/build-info.json')` → `deploymentSuffix`.

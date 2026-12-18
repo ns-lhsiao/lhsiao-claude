@@ -124,7 +124,7 @@
 
 ## `test:integration` "Timed out waiting 120000ms from config.webServer" while `/ns/` curls 200 (2026-12-18)
 
-- Symptom: `pnpm --filter @app/<area> test:integration` dies on the webServer gate even with a manually started `pnpm dev --port 3002 --mode e2e` answering `curl localhost:3002/ns/` 200 in seconds (`reuseExistingServer` never detects it).
-- Cause: Playwright's Node URL probe resolves `localhost` to IPv6 first and misses; curl falls back to IPv4.
-- Fix: `NODE_OPTIONS=--dns-result-order=ipv4first pnpm --filter @app/<area> test:integration -- <spec>`. Also move a live-tenant `apps/shell/.env.local` aside first, since Vite loads it in `--mode e2e` too.
+- Symptom: `pnpm --filter @app/<area> test:integration` dies on the webServer gate; the log shows Vite ready on `localhost:3002` (or another bumped port), and `curl localhost:3002/ns/` answers 200 in seconds.
+- Cause: port collision. `packages/tooling/src/playwright/index.ts` probes `http://localhost:${PLAYWRIGHT_PORT ?? 3000}/ns/`. When 3000 is taken (e.g. self-dev-platform) and 3001 too (hybrid Vite), the spawned `pnpm dev --port 3000` silently moves to 3002, but Playwright keeps probing 3000. `NODE_OPTIONS=--dns-result-order=ipv4first` does NOT help (tried).
+- Fix: `PLAYWRIGHT_PORT=<free port> pnpm --filter @app/<area> test:integration -- <spec>` (it can reuse an already running `pnpm dev --port <port> --mode e2e`). Check first with `lsof -nP -iTCP:3000 -sTCP:LISTEN`. Also move a live-tenant `apps/shell/.env.local` aside, since Vite loads it in `--mode e2e` too.
 - Strict-mocks miss for a newly consumed endpoint: add `packages/api/mocks/<scenario>/<path>/GET.ts` (copy a sibling, `trigger.kind: "hand-written"`), then `node tools/netskope-one-ui-api-scraper/scrape.mjs index --scenario <scenario>` updates `_manifest.json`. Unit tests with `vi.mock` of the fetcher do not catch this; only CI `Integration tests (<area>)` does.

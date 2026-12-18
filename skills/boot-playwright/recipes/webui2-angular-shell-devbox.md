@@ -122,8 +122,17 @@ PUBLIC_PATH_PREFIX=/mf/shell
 ANGULAR_DIST_DIR=<webui_path>/src/webui/system_framework/UI_Layer/dist/dev-lazy
 ```
 
-`/pinger` is required in `PUBLIC_LOCAL_API_PATHS` — the shell's auth guard calls
-it on startup; without it, the call falls through to the QA proxy and can 503.
+**CORRECTED 2026-12-18 (ENG-1482674):** local ms-webui registers only `GET /pinger`,
+but the shell POSTs it -> 404 loop -> "Server Error: Session status could not be
+verified". Leave `/pinger` OUT of `PUBLIC_LOCAL_API_PATHS` so it goes to the QA
+proxy. Also, local ms-webui's `GET /api/v2/balkan/ns/config` needs ms-platform on
+`localhost:18081` (`/internal/platform/featureflags`); without it the shell dies
+"Application failed to initialize / stage: session / Internal server error". When
+the change does not need local ms-webui, set `PUBLIC_LOCAL_API_PATHS=` (empty) so
+every API goes to the QA tenant, skip Step 0/6 entirely, and add
+`VITE_MSW_ENABLED=false` (committed `.env` turns MSW on, which would answer
+feature endpoints from mocks instead of the tenant). Package filter is now
+`@app/shell` (post-#4485 restructure), not `shell`.
 
 **Do NOT set `ANGULAR_BALKAN_ROUTES`** — when unset, the plugin falls back to
 `public/signed_off_pages.json`, which has the correct `settings?view=xxx` redirect
@@ -258,6 +267,7 @@ playwright-cli -s=<slug> reload
 | Settings left-nav not highlighting correctly | React route URL doesn't start with `/settings/` | Confirm the page is under `_authenticated/settings/` in webui2 routes; check `nav-config.ts` and `signed_off_pages.json` `webui2_route` |
 | `Invariant failed: Could not find an active match from "/_authenticated/..."` | Stale `webui2_route` in `balkan_pages` cache | Clear `sessionstorage.balkan_pages` and reload |
 | ms-webui 400 "missing x-netskope-tenantid" | Request not going through the local proxy path | Confirm `PUBLIC_LOCAL_API_PATHS` includes `/api/v2/balkan` |
+| Hover on an element inside the Client Configuration modal times out (5s) | Fail-Close Configuration interstitial dialog overlays the modal when the tenant's Fail-Close is managed on Steering Configuration | Click the dialog's CANCEL (no config change), then hover/click again |
 | RBAC timeout / "Request timed out: GET /api/v2/rbac/roles/me" | `/api/v2/rbac` (or `/pinger`) missing from `PUBLIC_LOCAL_API_PATHS` | Add it and restart Vite |
 
 ## Stop services

@@ -52,3 +52,9 @@
 - Symptom: `git commit` in a new `mf-client-*` worktree (no `node_modules`) prints `.husky/pre-commit: line 2: .husky/_/husky.sh: No such file or directory` and the commit silently does NOT happen (log unchanged).
 - lint-staged = `*.{js,jsx,ts,tsx}` eslint+prettier, `*.{css,md,json}` prettier. For a CI/docs-only change (py/md): `ln -s <primary>/node_modules node_modules`, run `node_modules/.bin/prettier --write <staged md/json>`, `rm node_modules`, then `git commit --no-verify`. Commitlint from primary can't load the worktree config (Node crash) → just hand-check the `ENG-NNN: subject` format.
 - Self-close tooling tests: `python3 -m unittest discover -s .github/self-close/tests` (+ `.github/ai-review/tests`). No jest/yarn needed for `.github/` Python changes.
+
+## self-close/eligibility "Self-close judge returned invalid output" = judge MODEL_ID drift (2026-12-18, ENG-1479417)
+
+- Every PR since 2026-12-08 errored. Workflow conclusion still `success`; only the commit status says `error`. Debug path: `gh run view <id> --log` review job shows `Invalid judge output: <reason>` → `gh run download <id> -n self-close-result-<pr>` → `transcript.jsonl` `response.info` (`modelID`, `finish`, `structured`).
+- Cause: #1414 bumped ai-review runtime (`structured.py` request body + `review.MODEL_ID`) to `kimi-k3p1-pro`; `sc_judge.MODEL_ID` was a separate `kimi-k3` literal → `parse_envelope` raised "Incomplete or unexpected assistant message" though the model returned a valid verdict. Fix (PR #1439): import `MODEL_ID` from `review` + contract test regexing `structured.py`'s requested `modelID`.
+- Self-close tooling is checked out from `master` (`tooling_sha`), so a PR fixing self-close can't turn its own status green; `tool-tests` (runs proposed tooling) is the PR-level gate. Verify end-to-end on the next PR after merge. Replay locally: `parse_envelope(text, messages[0].parts[0].text)` with `sys.path` = self-close + ai-review dirs.

@@ -184,3 +184,9 @@
   `git branch -r --contains <sha> | grep Release` for the first release; `git show <sha>:<file>` to confirm the
   behavior existed then. Sanity-check the date against real data (DB timestamps) before publishing it.
 - **webui specifically:** `origin/develop` history restarts at `5de6de53109` (2024-10-10, 13,981 files / 3.3M lines added in one commit). Any "first added" result landing on that commit is meaningless — older history lives only on `origin/ReleaseNNN` branches (not develop ancestors). Red flag: commit subject unrelated to the file.
+
+## `/wb:pr:fix` pre-flight ff-only fails after a remote "Update branch (rebase)"
+
+- Symptom: `git merge --ff-only origin/$B` -> `Not possible to fast-forward`; `HEAD..origin/$B` shows the same subjects with new SHAs plus master commits underneath (someone/GitHub rebased the PR head onto newer master).
+- Check: `git range-diff <old-base>..HEAD <new-base>..origin/$B` -- every line `=` means patch-identical, nothing local is lost.
+- Fix (clean tree only): `GIT_LFS_SKIP_SMUDGE=1 git reset --hard origin/$B`, then continue with the merge of `origin/master` + push. If any line is `!`/`<`/`>`, STOP and ask -- real divergence.

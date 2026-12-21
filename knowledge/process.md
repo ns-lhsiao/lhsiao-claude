@@ -529,3 +529,7 @@ rather than silently fail-open. Project record:
 - **Dangerous-rm guard also blocks `rm -rf "$(cat /tmp/x)"`** (2026-12-18): command-substitution targets are unresolvable. Print the path first (`cat /tmp/x`), then `rm -rf <literal path>` in a later call.
 - **zsh: `g(){ ...; }` fails `defining function based on alias 'g'`** (`parse error near ()`) when the user profile aliases that name. Use an unusual function name (`ev`, `gshow1`) or plain variables instead of one-letter helpers.
 - **`openspec archive` can fail on the MAIN spec, not your delta** (2026-12-18, webui2 client-configuration): "Validation errors in rebuilt spec ... Requirement must contain SHALL or MUST" when a pre-existing requirement wraps its SHALL past body line 1. Find it: split main spec on `### Requirement:` and print blocks whose first body line lacks SHALL/MUST; unwrap that first sentence onto one line, re-run `openspec archive <name> --yes`, and mention the incidental spec edit in the commit body.
+
+## tenant-db-query: kubeconfig path mismatch (2026-12-21)
+- Runner hardcodes `KUBECONFIG=~/.nsk/<cluster>.yaml`. stg01 MP kubeconfig actually lives at `~/.nsk/nonprod/stork-stg01-mp-iad0-nc4.yaml` → runner sees "no webui pod", falls to `nsk cluster kubeconfig` refresh, which 401s against rancher.prime.iad0 (`must authenticate`) → `MP unreachable`. Not an auth problem to fix in browser.
+- Fix: `ln -s ~/.nsk/nonprod/<cluster>.yaml ~/.nsk/<cluster>.yaml`, rerun. Check `find ~/.nsk -name '*<mp>*'` before blaming Rancher token.

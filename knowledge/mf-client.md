@@ -58,3 +58,7 @@
 - Every PR since 2026-12-08 errored. Workflow conclusion still `success`; only the commit status says `error`. Debug path: `gh run view <id> --log` review job shows `Invalid judge output: <reason>` → `gh run download <id> -n self-close-result-<pr>` → `transcript.jsonl` `response.info` (`modelID`, `finish`, `structured`).
 - Cause: #1414 bumped ai-review runtime (`structured.py` request body + `review.MODEL_ID`) to `kimi-k3p1-pro`; `sc_judge.MODEL_ID` was a separate `kimi-k3` literal → `parse_envelope` raised "Incomplete or unexpected assistant message" though the model returned a valid verdict. Fix (PR #1439): import `MODEL_ID` from `review` + contract test regexing `structured.py`'s requested `modelID`.
 - Self-close tooling is checked out from `master` (`tooling_sha`), so a PR fixing self-close can't turn its own status green; `tool-tests` (runs proposed tooling) is the PR-level gate. Verify end-to-end on the next PR after merge. Replay locally: `parse_envelope(text, messages[0].parts[0].text)` with `sys.path` = self-close + ai-review dirs.
+
+## commitlint format: `ENG-NNN: subject`, NOT `fix(ENG-NNN): ...` (2026-12-21, ENG-1472599)
+
+- Repo CLAUDE.md example `fix(ENG-1234567): ...` is wrong: `commitlint-config-jira` parses the scope as taskId → `taskId must start with project key` + `commitStatus must be uppercase`. Use `ENG-1472599: skip stale ...` (same as PR title). Hook rejects before commit; just rewrite message.

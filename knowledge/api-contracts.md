@@ -90,3 +90,7 @@
 ## `/api/v2/profiles/networks` rejects `values` in `fields` (2026-11-26, ENG-1064313)
 - `fields=id,values` → `400 {"err_code":"60101","message":"invalid format: incorrect fields in query parameters: values is not allowed in fields"}`. Default projection (no `fields`) DOES return `values[]` (+ `values_count`, `description`, …). A fail-open consumer sending `fields=...values` silently never sees addresses — unit tests with HttpTestingController won't catch it. Omit `fields` when you need `values`.
 - **lhsiao.qa `api_token` → ALL `/api/v2/clientconfiguration/client/*` = Kong-generated 500** `{"message":"An unexpected error occurred"}` (only `X-Kong-Response-Latency`, no upstream latency → never left Kong), with both `Netskope-Api-Token` and `Authorization: Bearer` (2026-12-18). Unknown paths still 404 "no Route matched", so route matching is fine; the token-auth plugin step dies. Cookie login works: `GET /locallogin` (jar) → `POST /api/v2/auth/login/password` JSON from tenants.json `lhsiao-qa01` → same GETs return 200. Use cookie for clientconfiguration probes.
+
+## Jira issueLink direction (Duplicate)
+- `POST /rest/api/2/issueLink` with `type: Duplicate`: **inwardIssue = the duplicate, outwardIssue = the original**. `{"inwardIssue":"A","outwardIssue":"B"}` → A shows "duplicates B". I first sent it swapped and A showed "is duplicated by B". Always read back `issuelinks` and confirm the direction.
+- CM ticket close-as-dup: transition `Cancel` (id 251) → Change Closed / Canceled, no fields needed.

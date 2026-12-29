@@ -228,3 +228,10 @@
   works header-only and streams the body normally.
 - Working script: `/tmp/mfcfw-shell-proxy/server.js` (express static at `/mf/cfw` +
   proxy rest to the tenant, `autoRewrite` + `protocolRewrite:'http'`, no fixed hostRewrite).
+
+## lhsiao.qa: can't seed RTP repro policies via API (2026-12-29, ENG-1554403)
+- RTP on lhsiao.qa is **IPO-backed**: PHP `POST /inline_policies/addPolicy` forwards to `/api/v2/policy/internetaccess/rules?interactive=true` (`Ipo_service.php`) and `Ipo_compatibility_model.php` has NO `destinationProfiles` mapping — forwarded body kept only `predefined_cloud_application_ids`. Dest-profile policies can't be reproduced there; Zoom-only would change the shadow shape.
+- Writes blocked from a scripted session: `POST /api/v2/balkan/inline_policies/addPolicy` + `/inline_policy_groups/getPolicyGroups` → plain 403; PHP→IPO → `401 Authentication is required` (CSRF token `btoa(ns-csrf-hash + tenant host)` accepted). Reads work: `POST /api/v2/balkan/inline_policies/getPolicies` `{limit,offset}`, `.../getPendingChanges` (count).
+- `POST /api/v2/profiles/destinations` (no `interactive`) → 201 `status:applied` works.
+- Tenant has pending `POLICY_112` (ENG-1466573 Apply-crash repro) + edited `test_fb_block`; `deploy_all` would push both — ask first.
+- Before seeding, check `GET /api/v2/policyanalyzer/analyze/last`: it usually already has the relation shape needed (refs carry per-edge `reason`).
